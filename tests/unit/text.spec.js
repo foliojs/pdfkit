@@ -1,6 +1,6 @@
 import PDFDocument from '../../lib/document';
 import { vi } from 'vitest';
-import { logData, parseTextStreams } from './helpers';
+import { collectPdf, logData, parseTextStreams } from './helpers';
 
 describe('Text', () => {
   let document;
@@ -387,6 +387,38 @@ Q
       // line to move down before the word
       expect(lines.filter(Boolean)).toEqual(['a ', 'design-system']);
     });
+
+    test('a wrapped Arabic line starts with its first visible glyph - #1422', () => {
+      document.font('tests/fonts/NotoKufiArabic-Subset.ttf', 12);
+      const features = ['rtla'];
+      const [[space]] = document._font.encode(' ', features);
+      const content = vi.spyOn(document, 'addContent');
+
+      document.text('هذا نص عربي', { width: 60, align: 'right', features });
+
+      const lines = content.mock.calls
+        .map(([operator]) => operator)
+        .filter((operator) => operator.endsWith(' TJ'));
+      expect(lines).toHaveLength(2);
+      const glyphs = [...lines[0].matchAll(/<([0-9a-f]+)>/g)].flatMap(
+        ([, hex]) => hex.match(/.{4}/g),
+      );
+      expect(glyphs).toHaveLength(6);
+      expect(glyphs[0]).not.toBe(space);
+      expect(glyphs).toContain(space);
+    });
+
+    test('a continued call draws the separator before its next fragment', () => {
+      document.text('Here is some longer text ', {
+        width: 120,
+        continued: true,
+      });
+      document.text('continued');
+
+      expect(
+        parseTextStreams(collectPdf(document)).map((line) => line.text),
+      ).toEqual(['Here is some longer', 'text ', 'continued']);
+    });
   });
 
   describe('heightOfString', () => {
@@ -627,11 +659,12 @@ describe('width of drawn lines - #1174', () => {
 
   test('center ignores the space at the end of a wrapped line', () => {
     const doc = newDoc();
-    const [first, second] = draw(doc, wrapped, { width: 150, align: 'center' });
-    const center = (text) => X + (150 - doc.widthOfString(text)) / 2;
-    expect(first.text.endsWith(' ')).toBe(true);
-    expect(first.x).toBeCloseTo(center(first.text.trimEnd()), 2);
-    expect(second.x).toBeCloseTo(center(second.text), 2);
+    const width = 30;
+    const lines = draw(doc, 'aaa bbb', { width, align: 'center' });
+    const center = (text) => X + (width - doc.widthOfString(text)) / 2;
+    expect(lines).toHaveLength(2);
+    expect(lines[0].x).toBeCloseTo(center('aaa'), 2);
+    expect(lines[1].x).toBeCloseTo(center('bbb'), 2);
   });
 
   test('center ignores it with characterSpacing', () => {

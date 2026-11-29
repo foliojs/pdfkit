@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Measure aligned lines and their decorations from the text that is drawn, which fixes `align: 'center'` counting the space at the end of a wrapped line, and with `wordSpacing` the gaps being miscounted at a hyphen, so underlines ran past the text. Also fix a continued segment with several words starting too far right with `wordSpacing`. Fixes #1174
+- Omit trailing whitespace when drawing completed wrapped lines. This centers visible text and keeps wrapped Arabic text shaped with OpenType features inside the right margin. Measure aligned lines and decorations from the drawn text, and count word spacing once when positioning continued segments. Fixes #1174 and #1422
 - Fix the browser build throwing on import where `import.meta.url` is undefined, as in bundles for Cloudflare Workers. It now registers its embedded sRGB ICC profile under a fixed name instead of a URL. Fixes #1873
 - Fix PDF/UA documents getting the PDF/A-1 `/CIDSet` in their subsetted fonts, which fails PDF/UA-1 validation (veraPDF 7.21.4.2)
 - Write numeric form values and defaults as PDF text strings so viewers can display and reset them
