@@ -3,6 +3,15 @@
 ### Unreleased
 
 - Fix text, measuring, `moveDown()`, lists and tables in a document created with `font: null` failing with `Cannot read properties of null` before a font is selected. They now throw an error saying that no font is set, and the docs show how to start a document with an embedded font instead. Fixes #1647
+- Omit trailing whitespace when drawing completed wrapped lines. This centers visible text and keeps wrapped Arabic text shaped with OpenType features inside the right margin. Measure aligned lines and decorations from the drawn text, and count word spacing once when positioning continued segments. Fixes #1174 and #1422
+- Fix the browser build throwing on import where `import.meta.url` is undefined, as in bundles for Cloudflare Workers. It now registers its embedded sRGB ICC profile under a fixed name instead of a URL. Fixes #1873
+- Fix PDF/UA documents getting the PDF/A-1 `/CIDSet` in their subsetted fonts, which fails PDF/UA-1 validation (veraPDF 7.21.4.2)
+- Write numeric form values and defaults as PDF text strings so viewers can display and reset them
+- Add an `onPageAdded` document option, a function called with the document each time a page is added, including the automatic first page that a `pageAdded` listener attached after construction would miss. Fixes #1529
+- Fix smooth curves (`S`, `T`) in SVG paths reflecting the control point of an arc or of a curve of the other kind. As the SVG spec says, they now start from the current point there. An arc with a zero radius is now drawn as a straight line instead of nothing
+
+### [v0.21.0] - 2026-11-19
+
 - Fix gradients whose last stop comes before 1 stretching the stops over the whole gradient. The last color now stays solid from that stop to the end
 - Add a `headerRows` table option, which repeats the first rows at the top of each new page. Fixes #1657
 - Add a `scaleDown` option to `doc.image()`, which works like `fit` but keeps an image smaller than the rectangle at its own size instead of enlarging it. Fixes #1347
