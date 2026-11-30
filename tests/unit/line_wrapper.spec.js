@@ -401,4 +401,72 @@ describe('LineWrapper', () => {
       });
     });
   });
+
+  describe('last word of a paragraph on a line of its own', () => {
+    // two full lines of 100 points, then a last word that does not fit on
+    // the second one, so it goes alone on a third line
+    const paragraph = () => {
+      const lh = document.currentLineHeight(true);
+      let text = 'word';
+      while (
+        document.heightOfString(`${text} word`, { width: 100 }) <=
+        2 * lh
+      ) {
+        text += ' word';
+      }
+      return `${text} lastword`;
+    };
+
+    const wrapLines = (text, options) => {
+      const wrapper = new LineWrapper(document, options);
+      const lines = [];
+      wrapper.on('line', (buffer) => {
+        lines.push({
+          text: buffer.trim(),
+          x: document.x,
+          y: document.y,
+          page: document.page,
+        });
+        document.y += document.currentLineHeight(true);
+      });
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    test('moves to the next column when the column is full', () => {
+      const lh = document.currentLineHeight(true);
+      const options = { width: 210, columns: 2, columnGap: 10, height: 2 * lh };
+      const lines = wrapLines(`${paragraph()}\nnext`, options);
+
+      expect(lines.map((line) => line.text.split(' ').pop())).toEqual([
+        'word',
+        'word',
+        'lastword',
+        'next',
+      ]);
+      // nothing below the height of the columns
+      lines.forEach((line) => {
+        expect(line.y + lh).toBeLessThanOrEqual(2 * lh);
+      });
+      expect(lines[2]).toMatchObject({ x: 110, y: 0 });
+      expect(lines[3]).toMatchObject({ x: 110, y: lh });
+    });
+
+    test('moves to a new page when the page is full', () => {
+      document.on('pageAdded', () => {});
+      const lh = document.currentLineHeight(true);
+      const first = document.page;
+      document.y = document.page.maxY() - 2 * lh;
+      const lines = wrapLines(`${paragraph()}\nnext`, { width: 100 });
+
+      expect(lines.map((line) => line.page === first)).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
+      expect(lines[2].text).toBe('lastword');
+      expect(lines[1].y + lh).toBeLessThanOrEqual(first.maxY());
+    });
+  });
 });
