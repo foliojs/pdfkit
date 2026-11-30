@@ -18,6 +18,26 @@ describe('table', () => {
     expect(table._columnWidths.length).toBe(3);
   });
 
+  test('kerned cell text fits its measured bounds - #1882', () => {
+    const document = new PDFDocument({ compress: false }).font('Helvetica', 11);
+    const names = [
+      'Jane Walker',
+      'Jane Taylor',
+      'Jane Young',
+      'Jane Vaughan',
+      'Jane Smith',
+    ];
+    document.table({ columnStyles: [160], data: names.map((name) => [name]) });
+    document.table({
+      columnStyles: [40],
+      defaultStyle: { padding: 0 },
+      rowStyles: [{ height: 14 }],
+      data: [['Jane Walker']],
+    });
+    const lines = parseTextStreams(collectPdf(document));
+    expect(lines.map((line) => line.text)).toEqual([...names, 'Jane...']);
+  });
+
   test('a narrow cell draws both measured lines in full', () => {
     const document = new PDFDocument({ compress: false });
     document.table({

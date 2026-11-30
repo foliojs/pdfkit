@@ -98,7 +98,7 @@ below.
 * `indentAllLines` - wheter to indent all lines of a paragraph (`false` by default - indents only the first line)
 * `paragraphGap` - the amount of space between each paragraph of text
 * `lineGap` - the amount of space between each line of text
-* `wordSpacing` - the amount of space between each word in the text
+* `wordSpacing` - extra space in points added to each word separator after font kerning. Negative values tighten spacing.
 * `characterSpacing` - the amount of space between each character in the text
 * `horizontalScaling` - ability to scale text horizontally (`100` percent by default)
 * `fill` - whether to fill the text (`true` by default)
@@ -142,6 +142,9 @@ If you're working with documents that require precise layout, you may need to kn
 size of a piece of text. PDFKit has three methods to achieve this: `widthOfString(text, options)`
 , `heightOfString(text, options)` and `boundsOfString(text, options)/boundsOfString(text, x, y, options)`. All methods use the same options described in the
 Text styling section, and take into account the eventual line wrapping.
+
+`widthOfString(text, { wordSpacing })` includes word spacing in its result. When
+upgrading code that manually adds this spacing, remove the manual adjustment.
 
 However `boundsOfString` factors in text rotations and multi-line wrapped text,
 effectively producing the bounding box of the text, `{x: number, y: number, width: number, height: number}`.

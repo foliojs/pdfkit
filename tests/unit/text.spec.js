@@ -44,7 +44,7 @@ describe('Text', () => {
       document.end();
 
       expect(docData.join('\n')).toContain(
-        '[<6f6e65> -694.666667 <7477> 10 <6f> -694.666667] TJ',
+        '[<6f6e6520> -416.666667 <7477> 10 <6f> 0] TJ',
       );
     });
 
@@ -98,92 +98,6 @@ Q
       const docData = logData(document);
 
       const text = 'simple text';
-      const textStream = Buffer.from(
-        `1 0 0 -1 0 792 cm
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 773.384 Tm
-/F1 12 Tf
-[<73> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 759.512 Tm
-/F1 12 Tf
-[<69> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 745.64 Tm
-/F1 12 Tf
-[<6d> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 731.768 Tm
-/F1 12 Tf
-[<70> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 717.896 Tm
-/F1 12 Tf
-[<6c> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 704.024 Tm
-/F1 12 Tf
-[<65> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 690.152 Tm
-/F1 12 Tf
-[<2074> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 676.28 Tm
-/F1 12 Tf
-[<65> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 662.408 Tm
-/F1 12 Tf
-[<78> 0] TJ
-ET
-Q
-q
-1 0 0 -1 0 792 cm
-BT
-1 0 0 1 10 648.536 Tm
-/F1 12 Tf
-[<74> 0] TJ
-ET
-Q
-`,
-        'binary',
-      );
-
       // before this test, this case used to make the code run into an infinite loop.
       // To handle regression gracefully and avoid sticking this test into an infinite loop,
       // we look out for a side effect of this infinite loop, witch is adding an infinite number of pages.
@@ -201,16 +115,15 @@ Q
       document.text(text, 10, 10, { width: 2 });
       document.end();
 
-      expect(docData).toContainChunk([
-        `5 0 obj`,
-        `<<
-/Length 738
->>`,
-        `stream`,
-        textStream,
-        `\nendstream`,
-        `endobj`,
+      const lines = parseTextStreams(docData.join('\n'));
+      expect(lines.map((line) => line.text)).toEqual([
+        ...text.replace(' ', ''),
       ]);
+      for (let i = 1; i < lines.length; i++) {
+        expect(lines[i].y - lines[i - 1].y).toBeCloseTo(
+          document.currentLineHeight(true),
+        );
+      }
     });
 
     test('bounded text precision - issue #1611', () => {
@@ -770,7 +683,136 @@ describe('width of drawn lines - #1174', () => {
 
   test('a line of only whitespace has no width', () => {
     const doc = newDoc();
-    expect(doc._drawnWidth('   ', 0, {})).toBe(0);
-    expect(doc._drawnWidth('   ', 5, {})).toBe(0);
+    expect(doc.boundsOfString('   ', { width: 100 }).width).toBe(0);
+    expect(
+      doc.boundsOfString('   ', { width: 100, wordSpacing: 5 }).width,
+    ).toBe(0);
+  });
+});
+
+describe('fitting shaped text - #1882', () => {
+  test.each([
+    ['Jane Walker', undefined, 59.807],
+    ['Jane Walker', 0, 59.807],
+    ['Jane Walker', 2, 61.807],
+    ['Jane Walker', -1, 58.807],
+    ['Jane Smith', 2, 56.802],
+  ])(
+    '%s fits its measured width with wordSpacing %s',
+    (name, wordSpacing, expected) => {
+      const doc = new PDFDocument({ compress: false }).font('Helvetica', 11);
+      const options = { wordSpacing };
+      const width = doc.widthOfString(name, options);
+      expect(width).toBeCloseTo(expected, 6);
+      const bounds = doc.boundsOfString(name, { width: 160, ...options });
+      expect(bounds.width).toBeCloseTo(expected, 6);
+      doc.text(name, {
+        width,
+        height: bounds.height,
+        ellipsis: true,
+        ...options,
+      });
+      const pdf = collectPdf(doc);
+      expect(parseTextStreams(pdf).map((line) => line.text)).toEqual([name]);
+
+      // Replay the actual TJ operands using Helvetica's nominal AFM advances.
+      // This checks placement of the second word independently of PDFKit's
+      // measurement, including the kern between the space and the W.
+      const widths = {
+        J: 500,
+        a: 556,
+        n: 556,
+        e: 556,
+        ' ': 278,
+        W: 944,
+        l: 222,
+        k: 500,
+        r: 333,
+        S: 667,
+        m: 833,
+        i: 222,
+        t: 278,
+        h: 556,
+      };
+      const operands = /\[([^\]]+)\] TJ/.exec(pdf)[1];
+      let advance = 0;
+      for (const [, hex, adjustment] of operands.matchAll(
+        /<([0-9a-f]+)>|(-?[\d.]+)/g,
+      )) {
+        if (hex) {
+          for (const ch of Buffer.from(hex, 'hex').toString('latin1')) {
+            if (ch === 'W')
+              expect(advance * 0.011).toBeCloseTo(
+                26.246 + (wordSpacing || 0),
+                5,
+              );
+            advance += widths[ch];
+          }
+        } else {
+          advance -= Number(adjustment);
+        }
+      }
+      expect(advance * 0.011).toBeCloseTo(expected, 5);
+    },
+  );
+
+  test.each([
+    [60, ['Jane Walker']],
+    [59.7, ['Jane', 'Walker']],
+  ])('wraps at an actual width of %s pt', (width, expected) => {
+    const doc = new PDFDocument({ compress: false }).font('Helvetica', 11);
+    doc.text('Jane Walker', { width });
+    expect(parseTextStreams(collectPdf(doc)).map((line) => line.text)).toEqual(
+      expected,
+    );
+  });
+
+  test('a discretionary break adds no word spacing or encoded space', () => {
+    const doc = new PDFDocument({ compress: false }).font('Helvetica', 11);
+    for (const text of ['well-known', 'well\u00adknown', 'well\u200bknown']) {
+      expect(doc.widthOfString(text, { wordSpacing: 5 })).toBe(
+        doc.widthOfString(text),
+      );
+      doc.text(text, { width: 160, wordSpacing: 5 });
+    }
+    expect(parseTextStreams(collectPdf(doc)).map((line) => line.text)).toEqual([
+      'well-known',
+      'wellknown',
+      'wellknown',
+    ]);
+  });
+
+  test('measuring embedded text preserves the cursor, pages and subset', () => {
+    const doc = new PDFDocument({ bufferPages: true }).font(
+      'tests/fonts/Roboto-Regular.ttf',
+      11,
+    );
+    const { x, y } = doc;
+    const pages = doc.bufferedPageRange();
+    const text = 'Jane Walker '.repeat(20);
+    doc.boundsOfString(text, 40, doc.page.maxY() - 1, {
+      width: 60,
+      wordSpacing: 2,
+    });
+    expect([doc.x, doc.y]).toEqual([x, y]);
+    expect(doc.bufferedPageRange()).toEqual(pages);
+    expect(doc._font.unicode).toEqual([[0]]);
+  });
+
+  test('spacing follows the shaped separators and scales with the glyphs', () => {
+    const doc = new PDFDocument().font(
+      'tests/fonts/NotoKufiArabic-Subset.ttf',
+      12,
+    );
+    const text = 'هذا نص عربي';
+    const options = { features: ['rtla'], horizontalScaling: 80 };
+    const natural = doc.widthOfString(text, options);
+    const spaced = doc.widthOfString(text, { ...options, wordSpacing: 5 });
+    expect(spaced - natural).toBeCloseTo(8);
+    expect(doc._font.unicode).toEqual([[0]]);
+    const encoded = vi.spyOn(doc._font, 'encode');
+    doc.text(text, { ...options, width: spaced, wordSpacing: 5 });
+    expect(encoded.mock.calls.map(([line]) => line)).toEqual([text]);
+    expect(doc.widthOfString(text, options)).toBe(natural);
   });
 });
