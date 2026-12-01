@@ -13,6 +13,35 @@ describe('Text', () => {
   });
 
   describe('text', () => {
+    test.each([
+      ['Jane Walker', 59.807, {}, ['Jane Walker']],
+      ['Jane Walker', 60, { wordSpacing: 0, align: 'center' }, ['Jane Walker']],
+      ['Jane Walker', 59.7, {}, ['Jane', 'Walker']],
+      [
+        'Jane Walker',
+        59.807,
+        { horizontalScaling: 75, align: 'right' },
+        ['Jane Walker'],
+      ],
+      ['Jane Smith', 54.7, {}, ['Jane', 'Smith']],
+      ['Jane Walker', 60, { align: 'justify' }, ['Jane', 'Walker']],
+      ['Jane Walker', 60, { wordSpacing: 1 }, ['Jane', 'Walker']],
+    ])('wraps %s at %s pt with %j', (text, width, options, expected) => {
+      document.font('Helvetica', 11).text(text, { width, ...options });
+      expect(
+        parseTextStreams(collectPdf(document)).map((line) => line.text),
+      ).toEqual(expected);
+    });
+
+    test('a wrapped word starts its next line without the preceding kern pair', () => {
+      document.font('Helvetica', 11);
+      const width = document.widthOfString('Walker Hill') - 0.2;
+      document.text('Longer Walker Hill', { width });
+      expect(
+        parseTextStreams(collectPdf(document)).map((line) => line.text),
+      ).toEqual(['Longer', 'Walker', 'Hill']);
+    });
+
     test('with simple content', () => {
       const docData = logData(document);
 
