@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import PDFDocument from '../../lib/document';
 import PDFTable from '../../lib/table';
 import { deepMerge } from '../../lib/table/utils';
+import { collectPdf, parseTextStreams } from './helpers';
 
 describe('table', () => {
   test('created', () => {
@@ -15,6 +16,38 @@ describe('table', () => {
     const table = document.table();
     table.row(['A', 'B', 'C']);
     expect(table._columnWidths.length).toBe(3);
+  });
+
+  test('kerned names fit their measured cell bounds - #1882', () => {
+    const document = new PDFDocument({ compress: false }).font('Helvetica', 11);
+    const names = [
+      'Jane Walker',
+      'Jane Taylor',
+      'Jane Young',
+      'Jane Vaughan',
+      'Jane Smith',
+    ];
+    document.table({ columnStyles: [160], data: names.map((name) => [name]) });
+    document.table({
+      columnStyles: [40],
+      defaultStyle: { padding: 0 },
+      rowStyles: [{ height: 14 }],
+      data: [['Jane Walker']],
+    });
+    expect(
+      parseTextStreams(collectPdf(document)).map((line) => line.text),
+    ).toEqual([...names, 'Jane...']);
+  });
+
+  test('a narrow cell draws both measured lines in full', () => {
+    const document = new PDFDocument({ compress: false });
+    document.table({
+      columnStyles: [24],
+      defaultStyle: { padding: 0, border: 0 },
+      data: [['aaa bbb']],
+    });
+    const lines = parseTextStreams(collectPdf(document));
+    expect(lines.map((line) => line.text)).toEqual(['aaa', 'bbb']);
   });
 
   describe('font resolution across style levels', () => {
