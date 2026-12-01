@@ -42,6 +42,57 @@ describe('Text', () => {
       ).toEqual(['Longer', 'Walker', 'Hill']);
     });
 
+    test.each([
+      [null, {}],
+      [60, {}],
+      [100, {}],
+      [null, { width: 100 }],
+    ])('mirrored page margins with x=%s and %j - #1057', (x, options) => {
+      const doc = new PDFDocument({
+        size: [300, 200],
+        margins: { top: 20, bottom: 20, left: 60, right: 20 },
+        compress: false,
+        bufferPages: true,
+      });
+      let pageNumber = 1;
+      doc.on('pageAdded', () => {
+        const even = ++pageNumber % 2 === 0;
+        doc.page.margins.left = even ? 20 : 60;
+        doc.page.margins.right = even ? 60 : 20;
+        doc.x = doc.page.margins.left;
+      });
+      const data = logData(doc);
+
+      doc.text('word '.repeat(240), x, 20, options);
+      const finalX = doc.x;
+      doc.end();
+
+      const pages = data
+        .filter((chunk) => Buffer.isBuffer(chunk))
+        .map((chunk) => parseTextStreams(chunk.toString('binary')))
+        .filter((lines) => lines.length);
+      expect(pages.length).toBeGreaterThanOrEqual(3);
+      pages.forEach((lines, index) => {
+        const left = index % 2 === 0 ? 60 : 20;
+        expect(new Set(lines.map((line) => line.x))).toEqual(
+          new Set([x === 100 ? x : left]),
+        );
+        const width = options.width ?? 300 - (x ?? 60) - 20;
+        lines.forEach((line) => {
+          expect(doc.widthOfString(line.text)).toBeLessThanOrEqual(width);
+        });
+      });
+      expect(finalX).toBe(x === 100 ? x : doc.page.margins.left);
+      expect(
+        pages
+          .flat()
+          .map((line) => line.text)
+          .join(' ')
+          .trim()
+          .split(/\s+/),
+      ).toEqual(Array(240).fill('word'));
+    });
+
     test('with simple content', () => {
       const docData = logData(document);
 
