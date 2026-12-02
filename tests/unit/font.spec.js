@@ -284,6 +284,27 @@ describe('EmbeddedFont', () => {
       expect(actualRangeCount).toBe(1);
       expect(declaredCount).toBe(actualRangeCount);
     });
+
+    test('writes multi-character mappings as hex strings without whitespace', () => {
+      const doc = new PDFDocument({ compress: false });
+      const font = PDFFontFactory.open(
+        doc,
+        'tests/fonts/Roboto-Regular.ttf',
+        undefined,
+        'F1099',
+      );
+
+      // Roboto draws "fi" and "fl" with one ligature glyph each
+      font.encode('fish flow');
+
+      const docData = logData(doc);
+      font.toUnicodeCmap();
+      const text = docData.map((d) => d.toString('utf8')).join('');
+
+      expect(text).toContain('<00660069>');
+      expect(text).toContain('<0066006c>');
+      expect(text).not.toMatch(/<[0-9a-f]+\s+[0-9a-f]+>/i);
+    });
   });
 });
 
