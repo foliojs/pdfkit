@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep wrapped text at the new left margin when automatically added pages have mirrored margins. Only move text that started at the previous left margin; preserve other starting positions and the line width. Fixes #1057
+- Write each ToUnicode CMap mapping as one hex string without spaces, as in the example in ISO 32000-1, 9.10.3. Viewers based on PDFium before June 2025, such as Chrome 138 and earlier, read only the first character of a spaced string, so copied ligatures such as "fi" and "fl" lost letters. Fixes #1887
 - Account for standard-font kerning across word boundaries when wrapping text. This keeps names such as `Jane Walker` on one line at their measured width and prevents premature truncation in table cells. Fixes #1882
 - Omit trailing whitespace when drawing completed wrapped lines. This centers visible text and keeps wrapped Arabic text shaped with OpenType features inside the right margin. Measure aligned lines and decorations from the drawn text, and count word spacing once when positioning continued segments. Fixes #1174 and #1422
 - Fix the browser build throwing on import where `import.meta.url` is undefined, as in bundles for Cloudflare Workers. It now registers its embedded sRGB ICC profile under a fixed name instead of a URL. Fixes #1873
