@@ -1,5 +1,13 @@
 import { vi } from 'vitest';
+import { ecb } from '@noble/ciphers/aes.js';
+import {
+  getDocument,
+  PasswordResponses,
+} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
+import { renderPdf } from './helpers';
+import { standardFontDataUrl } from '../visual/pdf2png';
 
 // Mock document object
 function createMockDocument(id = null) {
@@ -224,58 +232,119 @@ describe('PDFSecurity', () => {
     });
   });
 
-  describe('Version 5 (PDF 1.7ext3, 256-bit AES)', () => {
-    test('sets correct encryption parameters', () => {
-      const doc = createMockDocument();
-      const security = new PDFSecurity(doc, {
-        userPassword: 'user',
-        ownerPassword: 'owner',
-        pdfVersion: '1.7ext3',
+  describe.each([
+    [
+      '1.7ext3',
+      5,
+      {
+        U: '5bca13ec9eeb795a4743c03f77234cc2717157d0635906f6f09eae0342089a8e07070707070707070707070707070707',
+        O: 'dc24e973607879d2b438b24a358ed19d06ceda40491f8f8c4c1cd320d64d553d07070707070707070707070707070707',
+      },
+    ],
+    [
+      '1.7ext8',
+      6,
+      {
+        U: '6a2073949ca8bc7d73e069c7feccbf5164692c79c193536e2e951ac2a525a04a07070707070707070707070707070707',
+        O: '7c9bbad832697ccb86b280fe7131461b2f6ba541e3078fbe12aab1aa254b8dc107070707070707070707070707070707',
+      },
+    ],
+  ])(
+    'Version 5 (PDF %s, 256-bit AES, revision %i)',
+    (pdfVersion, revision, entries) => {
+      afterEach(() => vi.restoreAllMocks());
+
+      test('sets correct encryption parameters', () => {
+        const doc = createMockDocument();
+        const security = new PDFSecurity(doc, {
+          userPassword: 'user',
+          ownerPassword: 'owner',
+          pdfVersion,
+        });
+
+        expect(security.version).toBe(5);
+        expect(security.keyBits).toBe(256);
+        expect(security.dictionary.data.V).toBe(5);
+        expect(security.dictionary.data.R).toBe(revision);
+        expect(security.dictionary.data.Length).toBe(256);
+        expect(security.dictionary.data.CF.StdCF.CFM).toBe('AESV3');
+        expect(security.dictionary.data.StmF).toBe('StdCF');
+        expect(security.dictionary.data.StrF).toBe('StdCF');
       });
 
-      expect(security.version).toBe(5);
-      expect(security.keyBits).toBe(256);
-      expect(security.dictionary.data.V).toBe(5);
-      expect(security.dictionary.data.R).toBe(5);
-      expect(security.dictionary.data.CF.StdCF.CFM).toBe('AESV3');
-    });
+      test('generates all required entries', () => {
+        const doc = createMockDocument();
+        const security = new PDFSecurity(doc, {
+          userPassword: 'user',
+          ownerPassword: 'owner',
+          pdfVersion,
+        });
 
-    test('generates all required entries', () => {
-      const doc = createMockDocument();
-      const security = new PDFSecurity(doc, {
-        userPassword: 'user',
-        ownerPassword: 'owner',
-        pdfVersion: '1.7ext3',
+        expect(security.dictionary.data.O).toBeInstanceOf(Uint8Array);
+        expect(security.dictionary.data.U).toBeInstanceOf(Uint8Array);
+        expect(security.dictionary.data.OE).toBeInstanceOf(Uint8Array);
+        expect(security.dictionary.data.UE).toBeInstanceOf(Uint8Array);
+        expect(security.dictionary.data.Perms).toBeInstanceOf(Uint8Array);
+
+        expect(security.dictionary.data.O.length).toBe(48);
+        expect(security.dictionary.data.U.length).toBe(48);
+        expect(security.dictionary.data.OE.length).toBe(32);
+        expect(security.dictionary.data.UE.length).toBe(32);
+        expect(security.dictionary.data.Perms.length).toBe(16);
       });
 
-      expect(security.dictionary.data.O).toBeInstanceOf(Uint8Array);
-      expect(security.dictionary.data.U).toBeInstanceOf(Uint8Array);
-      expect(security.dictionary.data.OE).toBeInstanceOf(Uint8Array);
-      expect(security.dictionary.data.UE).toBeInstanceOf(Uint8Array);
-      expect(security.dictionary.data.Perms).toBeInstanceOf(Uint8Array);
+      test('getEncryptFn returns function that encrypts with AES-256', () => {
+        const doc = createMockDocument();
+        const security = new PDFSecurity(doc, {
+          userPassword: 'test',
+          pdfVersion,
+        });
 
-      expect(security.dictionary.data.O.length).toBe(48);
-      expect(security.dictionary.data.U.length).toBe(48);
-      expect(security.dictionary.data.OE.length).toBe(32);
-      expect(security.dictionary.data.UE.length).toBe(32);
-      expect(security.dictionary.data.Perms.length).toBe(16);
-    });
+        const encryptFn = security.getEncryptFn(1, 0);
+        const plaintext = Buffer.from('Test data for AES-256');
+        const encrypted = encryptFn(plaintext);
 
-    test('getEncryptFn returns function that encrypts with AES-256', () => {
-      const doc = createMockDocument();
-      const security = new PDFSecurity(doc, {
-        userPassword: 'test',
-        pdfVersion: '1.7ext3',
+        expect(encrypted).toBeInstanceOf(Uint8Array);
+        expect(encrypted.length).toBeGreaterThan(plaintext.length);
       });
 
-      const encryptFn = security.getEncryptFn(1, 0);
-      const plaintext = Buffer.from('Test data for AES-256');
-      const encrypted = encryptFn(plaintext);
+      test('U and O entries match known values for fixed salts', () => {
+        vi.spyOn(PDFSecurity, 'generateRandomWordArray').mockImplementation(
+          (bytes) => new Uint8Array(bytes).fill(7),
+        );
+        const doc = createMockDocument();
+        const security = new PDFSecurity(doc, {
+          userPassword: 'user',
+          ownerPassword: 'owner',
+          pdfVersion,
+        });
 
-      expect(encrypted).toBeInstanceOf(Uint8Array);
-      expect(encrypted.length).toBeGreaterThan(plaintext.length);
-    });
-  });
+        const { U, O } = security.dictionary.data;
+        expect({
+          U: Buffer.from(U).toString('hex'),
+          O: Buffer.from(O).toString('hex'),
+        }).toEqual(entries);
+      });
+
+      test('Perms entry decrypts to the permissions', () => {
+        const doc = createMockDocument();
+        const security = new PDFSecurity(doc, {
+          userPassword: 'user',
+          ownerPassword: 'owner',
+          pdfVersion,
+          permissions: { printing: 'highResolution', copying: true },
+        });
+
+        const perms = ecb(security.encryptionKey, {
+          disablePadding: true,
+        }).decrypt(security.dictionary.data.Perms);
+        const view = new DataView(perms.buffer, perms.byteOffset);
+        expect(view.getInt32(0, true)).toBe(security.dictionary.data.P);
+        expect(view.getUint32(4, true)).toBe(0xffffffff);
+        expect(new TextDecoder().decode(perms.slice(8, 12))).toBe('Tadb');
+      });
+    },
+  );
 
   describe('Permissions', () => {
     test('R2 permissions (PDF 1.3)', () => {
@@ -383,16 +452,19 @@ describe('PDFSecurity', () => {
       }).toThrow('Password contains one or more invalid characters.');
     });
 
-    test('unicode password in R5', () => {
-      const doc = createMockDocument();
-      // R5 supports Unicode via SASLprep
-      expect(() => {
-        new PDFSecurity(doc, {
-          userPassword: 'пароль', // Russian word for "password"
-          pdfVersion: '1.7ext3',
-        });
-      }).not.toThrow();
-    });
+    test.each(['1.7ext3', '1.7ext8'])(
+      'unicode password in %s',
+      (pdfVersion) => {
+        const doc = createMockDocument();
+        // R5 and R6 support Unicode via SASLprep
+        expect(() => {
+          new PDFSecurity(doc, {
+            userPassword: 'пароль', // Russian word for "password"
+            pdfVersion,
+          });
+        }).not.toThrow();
+      },
+    );
   });
 
   describe('Encryption consistency', () => {
@@ -441,5 +513,81 @@ describe('PDFSecurity', () => {
       security.end();
       expect(security.dictionary.end).toHaveBeenCalled();
     });
+  });
+});
+
+const content = { title: 'Secret title', text: 'Secret text' };
+
+function encryptedPdf(options) {
+  const doc = new PDFDocument({ info: { Title: content.title }, ...options });
+  doc.text(content.text);
+  return renderPdf(doc);
+}
+
+// Decrypts the document with pdf.js, which has its own implementation of
+// every revision of the standard security handler
+async function readWithPdfjs(data, password) {
+  const pdf = await getDocument({
+    data: new Uint8Array(data),
+    password,
+    standardFontDataUrl,
+    useSystemFonts: false,
+  }).promise;
+  try {
+    const { info } = await pdf.getMetadata();
+    const page = await pdf.getPage(1);
+    const { items } = await page.getTextContent();
+    return {
+      title: info.Title,
+      text: items.map((item) => item.str).join(''),
+    };
+  } finally {
+    await pdf.destroy();
+  }
+}
+
+describe.each([
+  ['1.3', 2],
+  ['1.4', 3],
+  ['1.6', 4],
+  ['1.7ext3', 5],
+  ['1.7ext8', 6],
+])('PDF %s (R%i) decrypted by pdf.js', (pdfVersion) => {
+  let data;
+  beforeAll(async () => {
+    data = await encryptedPdf({
+      pdfVersion,
+      userPassword: 'user',
+      ownerPassword: 'owner',
+    });
+  });
+
+  test.each(['user', 'owner'])(
+    'opens with the %s password',
+    async (password) => {
+      expect(await readWithPdfjs(data, password)).toEqual(content);
+    },
+  );
+
+  test('rejects a wrong password', async () => {
+    await expect(readWithPdfjs(data, 'wrong')).rejects.toMatchObject({
+      name: 'PasswordException',
+      code: PasswordResponses.INCORRECT_PASSWORD,
+    });
+  });
+
+  test('asks for a password when none is given', async () => {
+    await expect(readWithPdfjs(data)).rejects.toMatchObject({
+      name: 'PasswordException',
+      code: PasswordResponses.NEED_PASSWORD,
+    });
+  });
+
+  test('opens without a password when only the owner password is set', async () => {
+    const ownerOnly = await encryptedPdf({
+      pdfVersion,
+      ownerPassword: 'owner',
+    });
+    expect(await readWithPdfjs(ownerOnly)).toEqual(content);
   });
 });
