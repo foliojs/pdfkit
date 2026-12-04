@@ -12,20 +12,12 @@ import { nodeResolve } from '@rollup/plugin-node-resolve';
 import { rollup } from 'rollup';
 import Helvetica from '../../lib/font/generated/Helvetica';
 import binary from '../../tools/binary-plugin.mjs';
+import { renderPdf } from './helpers';
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url));
 const iccProfile = readFileSync(
   path.join(rootDir, 'lib/mixins/data/sRGB_IEC61966_2_1.icc'),
 );
-
-const render = (document) =>
-  new Promise((resolve, reject) => {
-    const chunks = [];
-    document.on('data', (chunk) => chunks.push(chunk));
-    document.on('end', () => resolve(Buffer.concat(chunks)));
-    document.on('error', reject);
-    document.end();
-  });
 
 // Bundles the Node build the way an application bundler does: every module of
 // pdfkit folded into one file that lives in a directory of its own, so neither
@@ -108,7 +100,7 @@ describe('bundled node build', () => {
 
       const document = new pdfkit.PDFDocument();
       document.text('Standard fonts can be registered in a bundle');
-      const output = await render(document);
+      const output = await renderPdf(document);
 
       expect(output.subarray(0, 5).toString()).toBe('%PDF-');
     });
@@ -124,7 +116,7 @@ describe('bundled node build', () => {
     if (format === 'ESM') {
       test('reads the ICC profile relative to the bundle', async () => {
         const document = new pdfkit.PDFDocument({ subset: 'PDF/A-1' });
-        await expect(render(document)).rejects.toThrow(/ENOENT/);
+        await expect(renderPdf(document)).rejects.toThrow(/ENOENT/);
 
         pdfkit.registerFile(
           new URL('./data/sRGB_IEC61966_2_1.icc', pathToFileURL(esmBundle))
@@ -132,7 +124,7 @@ describe('bundled node build', () => {
           new Uint8Array(iccProfile),
         );
         const registered = new pdfkit.PDFDocument({ subset: 'PDF/A-1' });
-        const output = await render(registered);
+        const output = await renderPdf(registered);
 
         expect(output.subarray(0, 5).toString()).toBe('%PDF-');
       });
@@ -140,7 +132,7 @@ describe('bundled node build', () => {
       test('explains a missing import.meta.url when PDF/A needs the profile', async () => {
         const document = new pdfkit.PDFDocument({ subset: 'PDF/A-1' });
 
-        await expect(render(document)).rejects.toThrow(
+        await expect(renderPdf(document)).rejects.toThrow(
           /import\.meta\.url is not available/,
         );
       });
@@ -193,7 +185,7 @@ describe('bundled browser build without import.meta.url', () => {
     pdfkit.registerStdFonts(Helvetica);
 
     const document = new pdfkit.PDFDocument({ subset: 'PDF/A-1' });
-    const output = await render(document);
+    const output = await renderPdf(document);
 
     expect(output.subarray(0, 5).toString()).toBe('%PDF-');
     expect(output.toString('latin1')).toContain('/GTS_PDFA1');

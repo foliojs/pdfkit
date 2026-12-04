@@ -351,7 +351,8 @@ capitalized.
 PDF specification allow you to encrypt the PDF file and require a password when opening the file,
 and/or set permissions of what users can do with the PDF file. PDFKit implements standard security
 handler in PDF version 1.3 (40-bit RC4), version 1.4 (128-bit RC4), PDF version 1.7 (128-bit AES),
-and PDF version 1.7 ExtensionLevel 3 (256-bit AES).
+PDF version 1.7 ExtensionLevel 3 (256-bit AES, revision 5) and PDF version 1.7 ExtensionLevel 8
+(256-bit AES, revision 6).
 
 To enable encryption, provide a user password when creating the `PDFDocument` in `options` object.
 The PDF file will be encrypted when a user password is provided, and users will be prompted to enter
@@ -406,9 +407,14 @@ Available options includes:
 - `1.5` - PDF version 1.5, 128-bit RC4 is used
 - `1.6` - PDF version 1.6, 128-bit AES is used
 - `1.7` - PDF version 1.7, 128-bit AES is used
-- `1.7ext3` - PDF version 1.7 ExtensionLevel 3, 256-bit AES is used
+- `1.7ext3` - PDF version 1.7 ExtensionLevel 3, 256-bit AES is used (revision 5)
+- `1.7ext8` - PDF version 1.7 ExtensionLevel 8, 256-bit AES is used (revision 6)
 
-When using PDF version 1.7 ExtensionLevel 3, password is truncated to 127 bytes of its UTF-8 representation.
+Prefer `1.7ext8` for 256-bit AES. Revision 5 hashes passwords with a single SHA-256, which makes
+guessing them fast, and PDF 2.0 (ISO 32000-2) deprecates it. Revision 6 hashes them in at least 64
+rounds of AES and SHA-2. It needs Adobe Acrobat X or later, or another current viewer.
+
+When using PDF version 1.7 ExtensionLevel 3 or 8, password is truncated to 127 bytes of its UTF-8 representation.
 In older versions, password is truncated to 32 bytes, and only Latin-1 characters are allowed.
 
 ## PDF/A
