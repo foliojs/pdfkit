@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fall back to `FontBBox` top and bottom (`ury` and `lly`) for `ascender` and `descender` when an AFM omits them (`Symbol` and `ZapfDingbats`), instead of defaulting both to `0`, so text draws inside its line box and `currentLineHeight()` matches the font height. Fixes #333
 - Give tagged link annotations a non-empty `/Contents`, which PDF/UA-1 requires as their alternate description (veraPDF 7.18.5). It is the `alt` of the `Link` structure element, else the linked text for `text({ link })`, else the link's URL or page number. A `Contents` passed to `link()` is kept
 - Add a `1.7ext8` value for `pdfVersion`, which encrypts with 256-bit AES and revision 6 of the standard security handler from ISO 32000-2. Revision 6 hashes passwords in at least 64 rounds of AES and SHA-2, where revision 5 (`1.7ext3`) hashes them once with SHA-256. Both values now declare their Adobe extension level in the document catalog
 - Keep wrapped text at the new left margin when automatically added pages have mirrored margins. Only move text that started at the previous left margin; preserve other starting positions and the line width. Fixes #1057

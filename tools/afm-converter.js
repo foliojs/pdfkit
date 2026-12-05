@@ -158,11 +158,13 @@ function createRuntimeData(parsed) {
     compactKernPairs.push(amount, deltas);
   }
 
+  const bbox = attributes.FontBBox.trim().split(/\s+/).map(Number);
   const data = {
     name: attributes.FontName,
-    bbox: attributes.FontBBox.trim().split(/\s+/).map(Number),
-    ascender: +(attributes.Ascender || 0),
-    descender: +(attributes.Descender || 0),
+    bbox,
+    // Symbol and ZapfDingbats omit Ascender/Descender; fall back to FontBBox vertical extents.
+    ascender: attributes.Ascender != null ? +attributes.Ascender : bbox[3],
+    descender: attributes.Descender != null ? +attributes.Descender : bbox[1],
     xHeight: +(attributes.XHeight || 0),
     capHeight: +(attributes.CapHeight || 0),
     glyphNames: glyphNames.join(' '),

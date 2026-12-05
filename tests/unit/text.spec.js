@@ -854,3 +854,41 @@ describe('width of drawn lines - #1174', () => {
     expect(doc._drawnWidth('   ', 5, {})).toBe(0);
   });
 });
+
+describe('Symbol and ZapfDingbats vertical metrics - #333', () => {
+  test.each([
+    ['Symbol', 1010, -293],
+    ['ZapfDingbats', 820, -143],
+  ])(
+    '%s uses FontBBox ascent/descent for baseline placement and lineHeight',
+    (fontName, ascender, descender) => {
+      const doc = new PDFDocument({ compress: false });
+      const tmYs = [];
+      const addContent = doc.addContent;
+      doc.addContent = function (data) {
+        const match = /^1 0 0 1 [\d.-]+ ([\d.-]+) Tm$/.exec(data);
+        if (match) tmYs.push(Number(match[1]));
+        return addContent.call(this, data);
+      };
+
+      const moveTo = vi.spyOn(doc, 'moveTo');
+      doc.font(fontName).fontSize(30);
+
+      const expectedLineHeight = ((ascender - descender) / 1000) * 30;
+      expect(doc.currentLineHeight()).toBeCloseTo(expectedLineHeight, 5);
+      expect(doc.currentLineHeight(true)).toBeCloseTo(expectedLineHeight, 5);
+
+      doc.text('\u0068', 50, 100, { lineBreak: false, underline: true });
+      doc.end();
+
+      const expectedAscent = (ascender / 1000) * 30;
+      expect(tmYs).toHaveLength(1);
+      expect(tmYs[0]).toBeCloseTo(doc.page.height - (100 + expectedAscent), 5);
+      // lineWidth at fontSize 30 is floor(30 / 10) = 3
+      expect(moveTo.mock.calls.at(-1)[1]).toBeCloseTo(
+        100 + expectedLineHeight - 3,
+        5,
+      );
+    },
+  );
+});
