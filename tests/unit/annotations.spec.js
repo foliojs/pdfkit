@@ -123,6 +123,26 @@ describe('Annotations', () => {
     });
   });
 
+  describe('lineAnnotation', () => {
+    test.each([
+      [
+        'down and to the right',
+        [100, 100, 200, 200],
+        '/Rect [100 592 200 692]',
+      ],
+      ['up and to the left', [200, 200, 100, 100], '/Rect [100 592 200 692]'],
+      ['down and to the left', [200, 100, 100, 200], '/Rect [100 592 200 692]'],
+    ])('rectangle covers a line going %s', (_label, points, rect) => {
+      const docData = logData(document);
+
+      document.lineAnnotation(...points, { color: 'red' });
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Subtype /Line');
+      expect(dataStr).toContain(rect);
+    });
+  });
+
   describe('undefined option values', () => {
     // `doc.annotate()` passes arbitrary dictionary keys straight through by
     // design, so unlike the acroform options there is no call site at which an

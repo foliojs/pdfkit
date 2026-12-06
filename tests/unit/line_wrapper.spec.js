@@ -1,4 +1,5 @@
 import PDFDocument from '../../lib/document';
+import { vi } from 'vitest';
 import LineWrapper from '../../lib/line_wrapper';
 
 describe('LineWrapper', () => {
@@ -9,6 +10,39 @@ describe('LineWrapper', () => {
       compress: false,
       margin: 0,
     });
+  });
+
+  test.each([
+    ['Roboto-Regular.ttf', 'Jane ', 'Taylor', { features: ['kern'] }, 56.294],
+    ['Montserrat-Bold.otf', 'North-', 'America', {}, 85.773],
+  ])(
+    'checks the joined width before wrapping %s',
+    (font, first, second, options, width) => {
+      document.font('tests/fonts/' + font, 11);
+      const text = first + second;
+      for (const [available, expected] of [
+        [width, [text]],
+        [document.widthOfString(text, options) - 0.1, [first, second]],
+      ]) {
+        const wrapper = new LineWrapper(document, {
+          ...options,
+          width: available,
+        });
+        const lines = [];
+        wrapper.on('line', (line) => lines.push(line));
+        wrapper.wrap(text, options);
+        expect(lines).toEqual(expected);
+      }
+    },
+  );
+
+  test('a wide embedded-font line only measures individual words', () => {
+    document.font('tests/fonts/Roboto-Regular.ttf', 11);
+    const options = { width: 200, features: ['kern'] };
+    const wrapper = new LineWrapper(document, options);
+    const widths = vi.spyOn(wrapper, 'wordWidth');
+    wrapper.wrap('Jane Taylor', options);
+    expect(widths.mock.calls).toEqual([['Jane '], ['Taylor']]);
   });
 
   describe('negative line width', () => {
@@ -400,5 +434,102 @@ describe('LineWrapper', () => {
         expect(document.widthOfString(line)).toBeLessThanOrEqual(120);
       });
     });
+  });
+
+  describe('characters above U+FFFF #1880', () => {
+    const word = '\u{24256}'.repeat(20);
+    const halfCharacter =
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+    // Roboto draws each of these characters, and each half of one, as the
+    // same missing glyph, and the character spacing, which counts string
+    // indexes, makes half a character fit where a whole one does not
+    const wrapAtEachWidth = (text, options) => {
+      const results = [];
+      for (let width = 20; width <= 120; width++) {
+        const doc = new PDFDocument({ compress: false, margin: 0 });
+        doc.font('tests/fonts/Roboto-Regular.ttf');
+        const wrapper = new LineWrapper(doc, { width, ...options });
+        const lines = [];
+        wrapper.on('line', (line) => {
+          lines.push(line);
+          doc.y += doc.currentLineHeight(true);
+        });
+        wrapper.wrap(text, { width, ...options });
+        results.push(lines);
+      }
+      return results;
+    };
+
+    test('splits a word wider than the line between two characters', () => {
+      const results = wrapAtEachWidth(word, {
+        characterSpacing: 2,
+        lineBreak: 'whitespace',
+      });
+
+      results.forEach((lines) => {
+        expect(lines.join('')).toBe(word);
+        lines.forEach((line) => expect(line).not.toMatch(halfCharacter));
+      });
+    });
+
+    test('removes whole characters to make room for the ellipsis', () => {
+      const results = wrapAtEachWidth(word + word, {
+        characterSpacing: 2,
+        height: 20,
+        ellipsis: true,
+      });
+
+      results.forEach((lines) => {
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toMatch(/…$/);
+        expect(lines[0]).not.toMatch(halfCharacter);
+      });
+    });
+  });
+
+  describe('characters outside the BMP #1872', () => {
+    // 𝕆 and the other double-struck letters are surrogate pairs in a JS string
+    const word = '𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ'.repeat(3);
+    const splitsPair = (line) =>
+      /^[\uDC00-\uDFFF]/.test(line) || /[\uD800-\uDBFF]$/.test(line);
+
+    const wrapLines = (text, options) => {
+      // needs real glyphs: the standard fonts give these no width, and with
+      // .notdef half a pair is as wide as the whole one
+      document.font('examples/fonts/DejaVuSans.ttf');
+      const lines = [];
+      const wrapper = new LineWrapper(document, options);
+      wrapper.on('line', (line) => {
+        lines.push(line);
+        document.y += 10;
+      });
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    test.each([17, 23, 31, 47, 60, 75])(
+      'does not split a surrogate pair when it breaks a long word (width %i)',
+      (width) => {
+        const lines = wrapLines(word, { width });
+        expect(lines.length).toBeGreaterThan(1);
+        expect(lines.filter(splitsPair)).toEqual([]);
+        expect(lines.join('')).toBe(word);
+      },
+    );
+
+    test.each([20, 37, 55])(
+      'does not leave half a surrogate pair before the ellipsis (width %i)',
+      (width) => {
+        const lines = wrapLines(`${word} ${word}`, {
+          width,
+          height: 10,
+          ellipsis: true,
+        });
+        expect(lines).toHaveLength(1);
+        expect(lines[0].endsWith('…')).toBe(true);
+        expect(splitsPair(lines[0].slice(0, -1))).toBe(false);
+      },
+    );
   });
 });

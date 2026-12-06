@@ -403,6 +403,23 @@ describe('acroform', () => {
     );
   });
 
+  test('a shared AA option is not modified by the field formats', () => {
+    doc.initForm();
+    const AA = { E: { S: 'JavaScript', JS: new String('enter();') } };
+    doc.formText('dollars', 20, 20, 50, 20, {
+      AA,
+      format: { type: 'number', nDec: 2 },
+    });
+    doc.formText('ratio', 20, 50, 50, 20, {
+      AA,
+      format: { type: 'percent', nDec: 1 },
+    });
+    const [dollars, ratio] = doc.page.annotations;
+    expect(String(dollars.data.AA.K.JS)).toContain('AFNumber_Keystroke');
+    expect(String(ratio.data.AA.K.JS)).toContain('AFPercent_Keystroke');
+    expect(Object.keys(AA)).toEqual(['E']);
+  });
+
   test('type flags do not leak implementation markers', () => {
     doc.initForm();
     const docData = logData(doc);
