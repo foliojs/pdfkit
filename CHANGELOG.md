@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix form fields sharing one `AA` option object overwriting each other's format: the keystroke and format actions were written into the caller's object, so every field ended up with the format of the last one
 - Fix premature wrapping in embedded fonts and justified text when kerning or other shaping makes the full line fit.
 - Fix text wrapping cutting a character above U+FFFF, such as an emoji or U+24256, in half when it splits a word wider than the line or shortens a line for the ellipsis. Both halves were drawn as missing glyphs
 - Give tagged link annotations a non-empty `/Contents`, which PDF/UA-1 requires as their alternate description (veraPDF 7.18.5). It is the `alt` of the `Link` structure element, else the linked text for `text({ link })`, else the link's URL or page number. A `Contents` passed to `link()` is kept
