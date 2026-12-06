@@ -24,7 +24,8 @@ describe('Text', () => {
         ['Jane Walker'],
       ],
       ['Jane Smith', 54.7, {}, ['Jane', 'Smith']],
-      ['Jane Walker', 60, { align: 'justify' }, ['Jane', 'Walker']],
+      ['Jane Walker', 60, { align: 'justify' }, ['Jane Walker']],
+      ['Jane Walker', 59.7, { align: 'justify' }, ['Jane', 'Walker']],
       ['Jane Walker', 60, { wordSpacing: 1 }, ['Jane', 'Walker']],
     ])('wraps %s at %s pt with %j', (text, width, options, expected) => {
       document.font('Helvetica', 11).text(text, { width, ...options });
