@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix `doc.lineAnnotation()` passing the end point as the width and height of the annotation `/Rect`, so the rectangle was too large, or missed the line when it ran up or to the left. The `/Rect` is now the bounding box of the line
 - Fix form fields sharing one `AA` option object overwriting each other's format: the keystroke and format actions were written into the caller's object, so every field ended up with the format of the last one
 - Fix premature wrapping in embedded fonts and justified text when kerning or other shaping makes the full line fit.
 - Fix text wrapping cutting a character above U+FFFF, such as an emoji or U+24256, in half when it splits a word wider than the line or shortens a line for the ellipsis. Both halves were drawn as missing glyphs
