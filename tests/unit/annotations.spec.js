@@ -123,6 +123,26 @@ describe('Annotations', () => {
     });
   });
 
+  describe('lineAnnotation', () => {
+    test.each([
+      [
+        'down and to the right',
+        [100, 100, 200, 200],
+        '/Rect [100 592 200 692]',
+      ],
+      ['up and to the left', [200, 200, 100, 100], '/Rect [100 592 200 692]'],
+      ['down and to the left', [200, 100, 100, 200], '/Rect [100 592 200 692]'],
+    ])('rectangle covers a line going %s', (_label, points, rect) => {
+      const docData = logData(document);
+
+      document.lineAnnotation(...points, { color: 'red' });
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Subtype /Line');
+      expect(dataStr).toContain(rect);
+    });
+  });
+
   describe('undefined option values', () => {
     // `doc.annotate()` passes arbitrary dictionary keys straight through by
     // design, so unlike the acroform options there is no call site at which an
@@ -289,7 +309,120 @@ describe('Annotations', () => {
 
       const dataStr = docData.join('\n');
       expect(dataStr).toContain('/StructParent 0');
-      expect(dataStr).toContain('/Contents ()');
+      // PDF/UA-1 7.18.5: a link's Contents is its alternate description, so
+      // it must not be empty. Without anything better, the target describes it.
+      expect(dataStr).toContain('/Contents (http://example.com)');
+    });
+
+    test('should describe a tagged link with the Alt of its Link element', () => {
+      document = new PDFDocument({
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+        compress: false,
+        tagged: true,
+      });
+
+      const docData = logData(document);
+
+      const linkElement = document.struct('Link', { alt: 'Example home page' });
+      document.addStructure(linkElement);
+
+      document.link(100, 100, 100, 20, 'http://example.com', {
+        structParent: linkElement,
+      });
+
+      linkElement.end();
+      document.end();
+
+      expect(docData.join('\n')).toContain('/Contents (Example home page)');
+    });
+
+    test('should describe a tagged page link by its page number', () => {
+      document = new PDFDocument({
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+        compress: false,
+        tagged: true,
+      });
+
+      const docData = logData(document);
+
+      const linkElement = document.struct('Link');
+      document.addStructure(linkElement);
+
+      document.link(100, 100, 100, 20, 0, { structParent: linkElement });
+
+      linkElement.end();
+      document.end();
+
+      expect(docData.join('\n')).toContain('/Contents (Page 1)');
+    });
+
+    test('should keep a Contents the caller passed', () => {
+      document = new PDFDocument({
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+        compress: false,
+        tagged: true,
+      });
+
+      const docData = logData(document);
+
+      const linkElement = document.struct('Link', { alt: 'Ignored alt' });
+      document.addStructure(linkElement);
+
+      document.link(100, 100, 100, 20, 'http://example.com', {
+        structParent: linkElement,
+        Contents: new String('Caller description'),
+      });
+
+      linkElement.end();
+      document.end();
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Contents (Caller description)');
+      expect(dataStr).not.toContain('/Contents (Ignored alt)');
+    });
+
+    test('should describe a text link inside a Link element with its text', () => {
+      document = new PDFDocument({
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+        compress: false,
+        tagged: true,
+      });
+
+      const docData = logData(document);
+
+      const linkElement = document.struct('Link', () => {
+        document.text('Read the guide', { link: 'http://example.com' });
+      });
+      document.addStructure(linkElement);
+      linkElement.end();
+      document.end();
+
+      expect(docData.join('\n')).toContain('/Contents (Read the guide)');
+    });
+
+    test('should prefer the Link element Alt over the text of a text link', () => {
+      document = new PDFDocument({
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+        compress: false,
+        tagged: true,
+      });
+
+      const docData = logData(document);
+
+      const linkElement = document.struct(
+        'Link',
+        { alt: 'The installation guide' },
+        () => {
+          document.text('here', { link: 'http://example.com' });
+        },
+      );
+      document.addStructure(linkElement);
+      linkElement.end();
+      document.end();
+
+      expect(docData.join('\n')).toContain(
+        '/Contents (The installation guide)',
+      );
     });
 
     test('should work without structParent (backwards compatibility)', () => {

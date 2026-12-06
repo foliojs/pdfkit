@@ -3,6 +3,26 @@
 ### Unreleased
 
 - Fix the `/CheckSum` of an embedded file being written as a 32-character literal string of hex digits, instead of the 16 raw bytes of the MD5 digest the PDF specification requires, which validators such as veraPDF and pdfcpu reject. It is now written as a hex string of those bytes. Fixes #1531
+- Fall back to `FontBBox` top and bottom (`ury` and `lly`) for `ascender` and `descender` when an AFM omits them (`Symbol` and `ZapfDingbats`), instead of defaulting both to `0`, so text draws inside its line box and `currentLineHeight()` matches the font height. Fixes #333
+- Fix the `/Count` of an expanded outline item, which only counted its direct children. It now counts every visible descendant, as ISO 32000-1, 12.3.3 requires, so an expanded item with expanded sub-items is no longer under-counted
+- Fix `doc.lineAnnotation()` passing the end point as the width and height of the annotation `/Rect`, so the rectangle was too large, or missed the line when it ran up or to the left. The `/Rect` is now the bounding box of the line
+- Fix form fields sharing one `AA` option object overwriting each other's format: the keystroke and format actions were written into the caller's object, so every field ended up with the format of the last one
+- Fix premature wrapping in embedded fonts and justified text when kerning or other shaping makes the full line fit.
+- Fix text wrapping cutting a character above U+FFFF, such as an emoji or U+24256, in half when it splits a word wider than the line or shortens a line for the ellipsis. Both halves were drawn as missing glyphs
+- Give tagged link annotations a non-empty `/Contents`, which PDF/UA-1 requires as their alternate description (veraPDF 7.18.5). It is the `alt` of the `Link` structure element, else the linked text for `text({ link })`, else the link's URL or page number. A `Contents` passed to `link()` is kept
+- Add a `1.7ext8` value for `pdfVersion`, which encrypts with 256-bit AES and revision 6 of the standard security handler from ISO 32000-2. Revision 6 hashes passwords in at least 64 rounds of AES and SHA-2, where revision 5 (`1.7ext3`) hashes them once with SHA-256. Both values now declare their Adobe extension level in the document catalog
+- Keep wrapped text at the new left margin when automatically added pages have mirrored margins. Only move text that started at the previous left margin; preserve other starting positions and the line width. Fixes #1057
+- Write each ToUnicode CMap mapping as one hex string without spaces, as in the example in ISO 32000-1, 9.10.3. Viewers based on PDFium before June 2025, such as Chrome 138 and earlier, read only the first character of a spaced string, so copied ligatures such as "fi" and "fl" lost letters. Fixes #1887
+- Account for standard-font kerning across word boundaries when wrapping text. This keeps names such as `Jane Walker` on one line at their measured width and prevents premature truncation in table cells. Fixes #1882
+- Omit trailing whitespace when drawing completed wrapped lines. This centers visible text and keeps wrapped Arabic text shaped with OpenType features inside the right margin. Measure aligned lines and decorations from the drawn text, and count word spacing once when positioning continued segments. Fixes #1174 and #1422
+- Fix the browser build throwing on import where `import.meta.url` is undefined, as in bundles for Cloudflare Workers. It now registers its embedded sRGB ICC profile under a fixed name instead of a URL. Fixes #1873
+- Fix PDF/UA documents getting the PDF/A-1 `/CIDSet` in their subsetted fonts, which fails PDF/UA-1 validation (veraPDF 7.21.4.2)
+- Write numeric form values and defaults as PDF text strings so viewers can display and reset them
+- Add an `onPageAdded` document option, a function called with the document each time a page is added, including the automatic first page that a `pageAdded` listener attached after construction would miss. Fixes #1529
+- Fix smooth curves (`S`, `T`) in SVG paths reflecting the control point of an arc or of a curve of the other kind. As the SVG spec says, they now start from the current point there. An arc with a zero radius is now drawn as a straight line instead of nothing
+
+### [v0.21.0] - 2026-11-19
+
 - Fix gradients whose last stop comes before 1 stretching the stops over the whole gradient. The last color now stays solid from that stop to the end
 - Add a `headerRows` table option, which repeats the first rows at the top of each new page. Fixes #1657
 - Add a `scaleDown` option to `doc.image()`, which works like `fit` but keeps an image smaller than the rectangle at its own size instead of enlarging it. Fixes #1347

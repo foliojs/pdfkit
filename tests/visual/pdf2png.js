@@ -3,18 +3,20 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
+const standardFontDataUrl = path
+  .join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../node_modules/pdfjs-dist/standard_fonts/',
+  )
+  .split(path.sep)
+  .join('/');
+
 async function pdf2png(data) {
   // Load the PDF file.
   const loadingTask = getDocument({
     data: new Uint8Array(data),
     useSystemFonts: false,
-    standardFontDataUrl: path
-      .join(
-        path.dirname(fileURLToPath(import.meta.url)),
-        '../../node_modules/pdfjs-dist/standard_fonts/',
-      )
-      .split(path.sep)
-      .join('/'),
+    standardFontDataUrl,
   });
 
   const pdfDocument = await loadingTask.promise;
@@ -47,4 +49,4 @@ async function pdf2png(data) {
   return images;
 }
 
-export { pdf2png };
+export { pdf2png, standardFontDataUrl };
