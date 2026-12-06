@@ -1,4 +1,5 @@
 import PDFDocument from '../../lib/document';
+import { vi } from 'vitest';
 import LineWrapper from '../../lib/line_wrapper';
 
 describe('LineWrapper', () => {
@@ -9,6 +10,39 @@ describe('LineWrapper', () => {
       compress: false,
       margin: 0,
     });
+  });
+
+  test.each([
+    ['Roboto-Regular.ttf', 'Jane ', 'Taylor', { features: ['kern'] }, 56.294],
+    ['Montserrat-Bold.otf', 'North-', 'America', {}, 85.773],
+  ])(
+    'checks the joined width before wrapping %s',
+    (font, first, second, options, width) => {
+      document.font('tests/fonts/' + font, 11);
+      const text = first + second;
+      for (const [available, expected] of [
+        [width, [text]],
+        [document.widthOfString(text, options) - 0.1, [first, second]],
+      ]) {
+        const wrapper = new LineWrapper(document, {
+          ...options,
+          width: available,
+        });
+        const lines = [];
+        wrapper.on('line', (line) => lines.push(line));
+        wrapper.wrap(text, options);
+        expect(lines).toEqual(expected);
+      }
+    },
+  );
+
+  test('a wide embedded-font line only measures individual words', () => {
+    document.font('tests/fonts/Roboto-Regular.ttf', 11);
+    const options = { width: 200, features: ['kern'] };
+    const wrapper = new LineWrapper(document, options);
+    const widths = vi.spyOn(wrapper, 'wordWidth');
+    wrapper.wrap('Jane Taylor', options);
+    expect(widths.mock.calls).toEqual([['Jane '], ['Taylor']]);
   });
 
   describe('negative line width', () => {

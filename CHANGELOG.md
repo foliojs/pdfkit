@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix premature wrapping in embedded fonts and justified text when kerning or other shaping makes the full line fit.
 - Fix text wrapping cutting a character above U+FFFF, such as an emoji or U+24256, in half when it splits a word wider than the line or shortens a line for the ellipsis. Both halves were drawn as missing glyphs
 - Give tagged link annotations a non-empty `/Contents`, which PDF/UA-1 requires as their alternate description (veraPDF 7.18.5). It is the `alt` of the `Link` structure element, else the linked text for `text({ link })`, else the link's URL or page number. A `Contents` passed to `link()` is kept
 - Add a `1.7ext8` value for `pdfVersion`, which encrypts with 256-bit AES and revision 6 of the standard security handler from ISO 32000-2. Revision 6 hashes passwords in at least 64 rounds of AES and SHA-2, where revision 5 (`1.7ext3`) hashes them once with SHA-256. Both values now declare their Adobe extension level in the document catalog
