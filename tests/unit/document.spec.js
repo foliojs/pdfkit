@@ -94,6 +94,27 @@ describe('PDFDocument', () => {
     });
   });
 
+  describe('pdfVersion', () => {
+    test.each([
+      ['1.7ext3', 3],
+      ['1.7ext8', 8],
+    ])(
+      '%s is PDF 1.7 with Adobe extension level %i',
+      (pdfVersion, ExtensionLevel) => {
+        const doc = new PDFDocument({ pdfVersion });
+        expect(doc.version).toBe(1.7);
+        expect(doc._root.data.Extensions).toEqual({
+          ADBE: { BaseVersion: '1.7', ExtensionLevel },
+        });
+      },
+    );
+
+    test('1.7 declares no extension level', () => {
+      const doc = new PDFDocument({ pdfVersion: '1.7' });
+      expect(doc._root.data.Extensions).toBeUndefined();
+    });
+  });
+
   describe('onPageAdded option', () => {
     test.each([{}, { autoFirstPage: true }])(
       'runs once during construction and once per addPage, options %j',
