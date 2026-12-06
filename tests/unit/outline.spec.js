@@ -157,4 +157,23 @@ describe('PDFOutline', () => {
       expect(item.outlineData.Dest[4]).toBe(0); // zoom
     });
   });
+
+  describe('Count', () => {
+    test('counts the visible descendants of an expanded item at all levels', () => {
+      const doc = new PDFDocument();
+
+      const parent = doc.outline.addItem('Parent', { expanded: true });
+      const open = parent.addItem('Open', { expanded: true });
+      open.addItem('Open child 1');
+      open.addItem('Open child 2');
+      const closed = parent.addItem('Closed');
+      closed.addItem('Hidden child');
+      doc.end();
+
+      // Open, Open child 1, Open child 2, Closed
+      expect(parent.outlineData.Count).toBe(4);
+      expect(open.outlineData.Count).toBe(2);
+      expect(closed.outlineData.Count).toBeUndefined();
+    });
+  });
 });
