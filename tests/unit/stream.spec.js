@@ -8,14 +8,54 @@ const collect = (stream) =>
     stream.on('end', () => resolve(chunks));
   });
 
+const iterate = async (stream) => {
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  return chunks;
+};
+
+// A pipe destination that records the chunks written to it. It is full when
+// `isFull` returns true for the number written so far, and keeps the `drain`
+// listener the stream then waits on.
+const destination = (isFull = () => false) => {
+  const target = {
+    written: [],
+    write: (chunk) => {
+      target.written.push(chunk);
+      return !isFull(target.written.length);
+    },
+    once: (event, listener) => {
+      if (event === 'drain') target.drain = listener;
+    },
+    end: vi.fn(),
+  };
+  return target;
+};
+
+// Pipes into a destination that is full after every 16 chunks and drains on
+// the next microtask, so the stream keeps pausing and resuming.
+const pipeWithBackpressure = (stream) =>
+  new Promise((resolve) => {
+    const target = destination((count) => count % 16 === 0);
+    target.once = (event, listener) => queueMicrotask(listener);
+    stream.pipe(target);
+    stream.on('end', () => resolve(target.written));
+  });
+
 describe('browser stream', function () {
-  test('replays chunks pushed before a listener is attached', async function () {
+  // A document is buffered whole before it is read. Reading a buffer this
+  // large with `shift()` was quadratic and ran far past the test timeout.
+  test.each([
+    ['a data listener', collect],
+    ['a pipe with backpressure', pipeWithBackpressure],
+    ['async iteration', iterate],
+  ])('%s reads a large buffer in order', async function (_, consume) {
     const stream = new Readable();
-    stream.push('a');
-    stream.push('b');
+    const chunks = [...Array(200_000).keys()];
+    for (const chunk of chunks) stream.push(chunk);
     stream.push(null);
 
-    expect(await collect(stream)).toEqual(['a', 'b']);
+    expect(await consume(stream)).toEqual(chunks);
   });
 
   test('emits chunks pushed after a listener is attached', async function () {
@@ -52,63 +92,54 @@ describe('browser stream', function () {
 
   test('pipe writes every chunk and ends the destination', async function () {
     const stream = new Readable();
-    const written = [];
-    const destination = {
-      write: (chunk) => written.push(chunk),
-      end: vi.fn(),
-    };
+    const target = destination();
 
-    stream.pipe(destination);
+    stream.pipe(target);
     stream.push('a');
     stream.push('b');
     stream.push(null);
 
     await new Promise((resolve) => stream.on('end', resolve));
 
-    expect(written).toEqual(['a', 'b']);
-    expect(destination.end).toHaveBeenCalled();
+    expect(target.written).toEqual(['a', 'b']);
+    expect(target.end).toHaveBeenCalled();
   });
 
   test('pipe waits for drain when the destination is full', async function () {
     const stream = new Readable();
-    const written = [];
-    let drain;
-    const destination = {
-      write: (chunk) => {
-        written.push(chunk);
-        return written.length !== 2;
-      },
-      end: vi.fn(),
-      once: (event, listener) => {
-        if (event === 'drain') drain = listener;
-      },
-    };
+    const target = destination((count) => count === 2);
 
-    stream.pipe(destination);
+    stream.pipe(target);
     stream.push('a');
     stream.push('b');
     stream.push('c');
     stream.push(null);
 
     await Promise.resolve();
-    expect(written).toEqual(['a', 'b']);
-    expect(destination.end).not.toHaveBeenCalled();
+    expect(target.written).toEqual(['a', 'b']);
+    expect(target.end).not.toHaveBeenCalled();
 
-    drain();
+    target.drain();
     await new Promise((resolve) => stream.on('end', resolve));
 
-    expect(written).toEqual(['a', 'b', 'c']);
-    expect(destination.end).toHaveBeenCalled();
+    expect(target.written).toEqual(['a', 'b', 'c']);
+    expect(target.end).toHaveBeenCalled();
   });
 
-  test('supports async iteration', async function () {
+  test('async iteration yields chunks pushed while iterating', async function () {
     const stream = new Readable();
     stream.push('a');
-    stream.push('b');
-    stream.push(null);
 
     const chunks = [];
-    for await (const chunk of stream) chunks.push(chunk);
+    for await (const chunk of stream) {
+      chunks.push(chunk);
+      if (chunk === 'a') {
+        stream.push('b');
+        stream.push(null);
+        // Let the stream emit 'b' and end while the iterator is suspended.
+        await Promise.resolve();
+      }
+    }
 
     expect(chunks).toEqual(['a', 'b']);
   });
