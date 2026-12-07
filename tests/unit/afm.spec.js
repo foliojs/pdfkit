@@ -214,7 +214,11 @@ describe('AFMFont', () => {
       expect(font.lineGap).toBe(expected.lineGap);
       expect(Object.keys(font.glyphWidths)).toHaveLength(expected.glyphCount);
       expect(font.widthOfGlyph('space')).toBe(expected.spaceWidth);
-      expect(Object.keys(font.kernPairs)).toHaveLength(expected.kernPairCount);
+      const kernPairCount = [...font.kernPairsByLeft.values()].reduce(
+        (count, rights) => count + rights.size,
+        0,
+      );
+      expect(kernPairCount).toBe(expected.kernPairCount);
       expect(font.getKernPair('A', 'V')).toBe(expected.avKern);
     },
   );

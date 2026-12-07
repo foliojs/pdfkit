@@ -219,7 +219,13 @@ describe('AFM JavaScript converters', () => {
         capHeight: font.capHeight,
       });
       expect(font.glyphWidths).toEqual(expectedGlyphWidths);
-      expect(font.kernPairs).toEqual(expectedKernPairs);
+      const kernPairs = {};
+      for (const [left, rights] of font.kernPairsByLeft) {
+        for (const [right, amount] of rights) {
+          kernPairs[`${left}\0${right}`] = amount;
+        }
+      }
+      expect(kernPairs).toEqual(expectedKernPairs);
       expect(
         Object.keys(font.glyphWidths).every((name) =>
           reachableGlyphs.has(name),
