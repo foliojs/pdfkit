@@ -1,6 +1,6 @@
 import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
-import { logData } from './helpers';
+import { collectPdf, logData } from './helpers';
 import { createHash } from 'crypto';
 
 // manual mock for PDFSecurity to ensure stored id will be the same across different systems
@@ -75,6 +75,15 @@ describe('file', () => {
 >>
 >>`,
     ]);
+  });
+
+  test.each([
+    { name: 'constructor' },
+    { name: '__proto__', type: 'text/plain' },
+  ])('lists an attachment named $name in EmbeddedFiles', (options) => {
+    const ref = document.file(Buffer.from('example text'), options);
+
+    expect(collectPdf(document)).toContain(`(${options.name}) ${ref}`);
   });
 
   test('with description', () => {
