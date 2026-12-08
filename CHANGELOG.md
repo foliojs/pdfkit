@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix the last word of a paragraph being drawn below the bottom of its column or page when it wraps onto a line of its own there. It now moves to the next column or page, and is left out when the text has a `height` and no column remains
 - Fix attachments named `constructor` or `toString` throwing an error and names such as `__proto__` being omitted from the PDF name tree
 - Fix browser builds taking minutes to collect a large document in Chrome and other V8-based runtimes, whether with `toBlob()`, `pipe()`, `on('data')` or async iteration. The browser stream took each chunk off the front of its buffer with `Array#shift()`, which V8 makes linear in the length of a large array, so collecting a whole document was quadratic in its number of chunks. An 800-page document with 40 links per page took 83 seconds to collect after 0.4 seconds of generation, and now takes 0.3 seconds
 - Fix the `/CheckSum` of an embedded file being written as a 32-character literal string of hex digits, instead of the 16 raw bytes of the MD5 digest the PDF specification requires, which validators such as veraPDF and pdfcpu reject. It is now written as a hex string of those bytes. Fixes #1531
