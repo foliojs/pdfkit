@@ -452,8 +452,8 @@ describe('acroform', () => {
       const expected = [
         '10 0 obj',
         '<<\n/FT /Tx\n/V (32.98)\n/AA <<\n/K <<\n/S /JavaScript\n' +
-          '/JS (AFNumber_Keystroke\\(2,1,"MinusBlack",null,"$",true\\);)\n>>\n' +
-          '/F <<\n/S /JavaScript\n/JS (AFNumber_Format\\(2,1,"MinusBlack",null,"$",true\\);)\n>>\n>>\n' +
+          '/JS (AFNumber_Keystroke\\(2,1,0,null,"$",true\\);)\n>>\n' +
+          '/F <<\n/S /JavaScript\n/JS (AFNumber_Format\\(2,1,0,null,"$",true\\);)\n>>\n>>\n' +
           '/T (dollars)\n/Subtype /Widget\n/F 4\n/Type /Annot\n/Rect [20 752 70 772]\n/Border [0 0 0]\n/C [0 0 0]\n>>',
         'endobj',
       ];
@@ -472,6 +472,36 @@ describe('acroform', () => {
       expect(docData.length).toBe(3);
       expect(docData).toContainChunk(expected);
     });
+    test.each([
+      ['MinusBlack', 0],
+      ['Red', 1],
+      ['ParensBlack', 2],
+      ['ParensRed', 3],
+    ])('number negStyle %s is passed as %i', (negStyle, index) => {
+      // AFNumber_Format compares negStyle with 0 to 3. Passed by name, it
+      // matched none of them and negative numbers were shown without a sign
+      doc.initForm();
+      doc.formText('dollars', 20, 20, 50, 20, {
+        format: { type: 'number', nDec: 2, negStyle, currency: '$' },
+      });
+      const [field] = doc.page.annotations;
+      expect(String(field.data.AA.K.JS)).toBe(
+        `AFNumber_Keystroke(2,1,${index},null,"$",true);`,
+      );
+      expect(String(field.data.AA.F.JS)).toBe(
+        `AFNumber_Format(2,1,${index},null,"$",true);`,
+      );
+    });
+
+    test('number with an unknown negStyle throws', () => {
+      doc.initForm();
+      expect(() =>
+        doc.formText('dollars', 20, 20, 50, 20, {
+          format: { type: 'number', negStyle: 'parensRed' },
+        }),
+      ).toThrow("Invalid number format negStyle 'parensRed'");
+    });
+
     test('date', () => {
       const expected = [
         '10 0 obj',
