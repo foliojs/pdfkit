@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix `doc.lineAnnotation()` ignoring the current transformation for the line itself. The `/Rect` followed `translate()`, `scale()` and `rotate()`, but the `/L` end points were always taken as untransformed page coordinates, so viewers drew the line outside its annotation. After `doc.translate(50, 50)`, a line from (100, 100) to (200, 200) got `/L [100 692 200 592]` in a `/Rect [150 542 250 642]`, and now gets `/L [150 642 250 542]`
 - Fix text fields with a `number` format showing negative numbers without their sign. `negStyle` was passed to `AFNumber_Format` by name, where it takes a number from 0 to 3, so in pdf.js -1234.5 with `negStyle: 'ParensRed'` and `currency: '$'` showed as `$1,234.50` in black instead of `($1,234.50)` in red. An unknown `negStyle` now throws
 - Fix text in the standard fonts counting the hyphen twice for a word that ends in a soft hyphen, so a word that fit with its hyphen moved to the next line, and at the start of a paragraph left an empty line above it. The standard fonts already measure the soft hyphen as wide as the hyphen that replaces it at the end of a line
 - Fix the last word of a paragraph being drawn below the bottom of its column or page when it wraps onto a line of its own there. It now moves to the next column or page, and is left out when the text has a `height` and no column remains

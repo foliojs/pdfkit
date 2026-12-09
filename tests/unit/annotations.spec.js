@@ -141,6 +141,44 @@ describe('Annotations', () => {
       expect(dataStr).toContain('/Subtype /Line');
       expect(dataStr).toContain(rect);
     });
+
+    test('line follows the untransformed end points', () => {
+      const docData = logData(document);
+
+      document.lineAnnotation(100, 100, 200, 200);
+
+      expect(docData.join('\n')).toContain('/L [100 692 200 592]');
+    });
+
+    test.each([
+      [
+        'translate',
+        (doc) => doc.translate(50, 50),
+        '/L [150 642 250 542]',
+        '/Rect [150 542 250 642]',
+      ],
+      [
+        'scale',
+        (doc) => doc.scale(2),
+        '/L [200 592 400 392]',
+        '/Rect [200 392 400 592]',
+      ],
+      [
+        'rotate',
+        (doc) => doc.rotate(90, { origin: [100, 100] }),
+        '/L [100 692 0 592]',
+        '/Rect [0 592 100 692]',
+      ],
+    ])('line follows the end points after %s', (_label, transform, l, rect) => {
+      const docData = logData(document);
+
+      transform(document);
+      document.lineAnnotation(100, 100, 200, 200);
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain(l);
+      expect(dataStr).toContain(rect);
+    });
   });
 
   describe('undefined option values', () => {
