@@ -600,4 +600,57 @@ describe('LineWrapper', () => {
       expect(lines[1].y + lh).toBeLessThanOrEqual(first.maxY());
     });
   });
+
+  describe('a word that ends in a soft hyphen', () => {
+    const wrapLines = (text, options) => {
+      const wrapper = new LineWrapper(document, options);
+      const lines = [];
+      wrapper.on('line', (buffer) => {
+        lines.push(buffer.trimEnd());
+        document.y += document.currentLineHeight(true);
+      });
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    // the standard fonts draw a soft hyphen with the hyphen glyph, so its
+    // width already pays for the hyphen shown at the end of the line
+    test('starts a paragraph when it fits with its hyphen', () => {
+      const width = document.widthOfString('Kranken-');
+      expect(wrapLines('Kranken\u00ADhaus', { width })).toEqual([
+        'Kranken-',
+        'haus',
+      ]);
+    });
+
+    test('stays on the line when it fits with its hyphen', () => {
+      const width = document.widthOfString('a computer-');
+      expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
+        'a computer-',
+        'screen',
+      ]);
+    });
+
+    test('moves to the next line when its hyphen does not fit', () => {
+      const width = document.widthOfString('a computer-') - 0.1;
+      expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
+        'a',
+        'computer-',
+        'screen',
+      ]);
+    });
+
+    test('leaves room for the hyphen in an embedded font', () => {
+      // embedded fonts give the soft hyphen no width
+      document.font('tests/fonts/Roboto-Regular.ttf');
+      const width = document.widthOfString('a computer-');
+      expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
+        'a computer-',
+        'screen',
+      ]);
+      expect(
+        wrapLines('a computer\u00ADscreen', { width: width - 0.1 }),
+      ).toEqual(['a', 'computer-', 'screen']);
+    });
+  });
 });
