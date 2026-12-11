@@ -593,6 +593,16 @@ describe('acroform', () => {
     expect(docData).toContainChunk(expected);
   });
 
+  test('toggleToOffButton keeps a selected radio button from turning off', () => {
+    doc.initForm();
+    const docData = logData(doc);
+    doc.formRadioButton('radio1', 20, 20, 50, 20, { toggleToOffButton: true });
+    doc.formRadioButton('radio2', 20, 50, 50, 20);
+    // 49152 = Radio (bit 16) + NoToggleToOff (bit 15), ISO 32000-1 Table 226
+    expect(docData[1]).toContain('/Ff 49152');
+    expect(docData[4]).toContain('/Ff 32768');
+  });
+
   test('false flags should be ignored', () => {
     const expectedDoc = new PDFDocument({
       info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
