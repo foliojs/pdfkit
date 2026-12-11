@@ -102,6 +102,55 @@ describe('document information in XMP', () => {
     expect(await finish(doc)).not.toContain('xmp:ModifyDate');
   });
 
+  const dc = (property) =>
+    `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">${property}</rdf:Description>`;
+  const li = '<rdf:li xml:lang="x-default"></rdf:li>';
+
+  test.each([
+    ['Title', li, dc(`<dc:title><rdf:Alt>${li}</rdf:Alt></dc:title>`)],
+    [
+      'Author',
+      '<rdf:li></rdf:li>',
+      dc('<dc:creator><rdf:Seq><rdf:li></rdf:li></rdf:Seq></dc:creator>'),
+    ],
+    [
+      'Subject',
+      li,
+      dc(`<dc:description><rdf:Alt>${li}</rdf:Alt></dc:description>`),
+    ],
+    [
+      'Keywords',
+      '<pdf:Keywords></pdf:Keywords>',
+      '<pdf:Keywords></pdf:Keywords></rdf:Description>',
+    ],
+    [
+      'Creator',
+      '<xmp:CreatorTool></xmp:CreatorTool>',
+      '<xmp:CreatorTool></xmp:CreatorTool></rdf:Description>',
+    ],
+    [
+      'Producer',
+      '<pdf:Producer></pdf:Producer>',
+      '<pdf:Producer></pdf:Producer></rdf:Description>',
+    ],
+  ])(
+    'writes an empty %s to the XMP as an empty value',
+    async (key, value, xmp) => {
+      const doc = new PDFDocument({
+        pdfVersion: '1.4',
+        subset: 'PDF/A-1b',
+        info: { [key]: '' },
+      });
+      const pdf = await finish(doc);
+      const xml = pdf.match(/<x:xmpmeta[\s\S]*?<\/x:xmpmeta>/)[0];
+      const id = pdf.match(new RegExp(`/${key} (\\d+) 0 R`))[1];
+      expect(pdf).toContain(`\n${id} 0 obj\n()\nendobj`);
+      // The element itself has no content, not even white space
+      expect(xml).toContain(value);
+      expect(xml.replace(/>\s+</g, '><')).toContain(xmp);
+    },
+  );
+
   test('does not emit XMP in PDF 1.3', async () => {
     const doc = new PDFDocument({ pdfVersion: '1.3', info: { Title: 'R&D' } });
     expect(await finish(doc)).not.toContain('<x:xmpmeta');
