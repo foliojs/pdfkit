@@ -181,6 +181,93 @@ describe('Annotations', () => {
     });
   });
 
+  describe('markup annotation Contents', () => {
+    // ISO 32000-1, 12.5.6.2: the Contents entry of a markup annotation is the
+    // text displayed when its pop-up window is opened
+    const markups = [
+      ['highlight', 'Highlight', (doc, o) => doc.highlight(10, 30, 30, 30, o)],
+      ['underline', 'Underline', (doc, o) => doc.underline(10, 30, 30, 30, o)],
+      ['strike', 'StrikeOut', (doc, o) => doc.strike(10, 30, 30, 30, o)],
+      [
+        'lineAnnotation',
+        'Line',
+        (doc, o) => doc.lineAnnotation(10, 30, 40, 60, o),
+      ],
+      [
+        'rectAnnotation',
+        'Square',
+        (doc, o) => doc.rectAnnotation(10, 30, 30, 30, o),
+      ],
+      [
+        'ellipseAnnotation',
+        'Circle',
+        (doc, o) => doc.ellipseAnnotation(10, 30, 30, 30, o),
+      ],
+    ];
+
+    test.each(markups)(
+      '%s keeps a Contents the caller passed',
+      (_n, subtype, add) => {
+        const docData = logData(document);
+
+        add(document, { Contents: new String('Check this figure') });
+
+        const dataStr = docData.join('\n');
+        expect(dataStr).toContain(`/Subtype /${subtype}`);
+        expect(dataStr).toContain('/Contents (Check this figure)');
+        expect(dataStr).not.toContain('/Contents ()');
+      },
+    );
+
+    test.each(markups)(
+      '%s writes a plain string Contents as a text string',
+      (_n, _subtype, add) => {
+        const docData = logData(document);
+
+        add(document, { Contents: 'Check this figure' });
+
+        const dataStr = docData.join('\n');
+        expect(dataStr).toContain('/Contents (Check this figure)');
+        expect(dataStr).not.toContain('/Contents /');
+      },
+    );
+
+    test.each(markups)(
+      '%s writes an empty Contents without one',
+      (_n, _subtype, add) => {
+        const docData = logData(document);
+
+        add(document);
+
+        expect(docData.join('\n')).toContain('/Contents ()');
+      },
+    );
+
+    test.each(markups)('%s keeps a Contents of 0', (_n, _subtype, add) => {
+      const docData = logData(document);
+
+      add(document, { Contents: 0 });
+
+      expect(docData.join('\n')).toContain('/Contents (0)');
+    });
+  });
+
+  describe('text markup QuadPoints', () => {
+    test.each([
+      ['highlight', (doc) => doc.highlight(10, 30, 30, 30)],
+      ['underline', (doc) => doc.underline(10, 30, 30, 30)],
+      ['strike', (doc) => doc.strike(10, 30, 30, 30)],
+    ])('%s covers its rectangle with QuadPoints', (_n, add) => {
+      const docData = logData(document);
+
+      add(document);
+
+      expect(docData.join('\n')).toContain(
+        '/QuadPoints [10 762 40 762 10 732 40 732]',
+      );
+    });
+  });
+
   describe('undefined option values', () => {
     // `doc.annotate()` passes arbitrary dictionary keys straight through by
     // design, so unlike the acroform options there is no call site at which an
