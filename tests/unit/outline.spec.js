@@ -150,11 +150,46 @@ describe('PDFOutline', () => {
       });
 
       // XYZ format: [page, 'XYZ', left, top, zoom]
-      // left = pageWidth - options.left = 612 - 50 = 562
+      // left = options.left = 50
       // top = pageHeight - options.top = 792 - 100 = 692
-      expect(item.outlineData.Dest[2]).toBe(562); // left
+      expect(item.outlineData.Dest[2]).toBe(50); // left
       expect(item.outlineData.Dest[3]).toBe(692); // top
       expect(item.outlineData.Dest[4]).toBe(0); // zoom
+    });
+
+    test('goes to the top-left corner when top and left are 0', () => {
+      const doc = new PDFDocument({ size: [612, 792] });
+
+      const item = doc.outline.addItem('Chapter 1', {
+        fit: false,
+        top: 0,
+        left: 0,
+        zoom: 1.5,
+      });
+
+      expect(item.outlineData.Dest.slice(1)).toEqual(['XYZ', 0, 792, 1.5]);
+    });
+
+    test('defaults top, left and zoom to 0 for XYZ destination', () => {
+      const doc = new PDFDocument({ size: [612, 792] });
+
+      const item = doc.outline.addItem('Chapter 1', { fit: false });
+
+      expect(item.outlineData.Dest.slice(1)).toEqual(['XYZ', 0, 792, 0]);
+    });
+
+    test.each([
+      ['expanded', { expanded: true }],
+      ['pageNumber', { pageNumber: 0 }],
+      ['top without fit', { top: 100 }],
+      ['fit undefined', { fit: undefined }],
+      ['fit null', { fit: null }],
+    ])('uses Fit destination when options only set %s', (_, options) => {
+      const doc = new PDFDocument();
+
+      const item = doc.outline.addItem('Chapter 1', options);
+
+      expect(item.outlineData.Dest.slice(1)).toEqual(['Fit']);
     });
   });
 
