@@ -1,4 +1,5 @@
 import PDFDocument from '../../lib/document';
+import { collectPdf } from './helpers';
 
 describe('standard fonts - hyphens and spaces outside WinAnsi', () => {
   const encode = (text) => {
@@ -26,5 +27,30 @@ describe('standard fonts - hyphens and spaces outside WinAnsi', () => {
       '97',
       'e9',
     ]);
+  });
+});
+
+describe('standard fonts - characters WinAnsi cannot encode', () => {
+  const encode = (text) => new PDFDocument()._font.encode(text);
+
+  // The hex strings of the TJ operators written for the text
+  const textHex = (text) => {
+    const doc = new PDFDocument({ compress: false });
+    doc.font('Helvetica').text(text);
+    const data = collectPdf(doc);
+    return [...data.matchAll(/<([0-9a-f]*)> -?\d/g)].map((m) => m[1]);
+  };
+
+  test('a character outside WinAnsi is written as one byte', () => {
+    expect(encode('a\u0416b')[0]).toEqual(['61', '00', '62']);
+    expect(encode('a\u6211b')[0]).toEqual(['61', '00', '62']);
+    expect(encode('a\u{1F600}b')[0]).toEqual(['61', '00', '62']);
+  });
+
+  test('the text after such a character keeps its bytes - #1251', () => {
+    expect(textHex('\u03b1\u03b3\u03a9\u042d end').join('')).toBe(
+      '0000000020656e64',
+    );
+    expect(textHex('a\u0416b\u{1F600}c').join('')).toBe('6100620063');
   });
 });
