@@ -109,4 +109,151 @@ describe('Gradient', function () {
 >>`,
     ]);
   });
+
+  test('First stop after the start', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0.5, 'green').stop(1, 'red');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '8 0 obj',
+      `<<
+/FunctionType 2
+/Domain [0 1]
+/C0 [0 0.501961 0]
+/C1 [0 0.501961 0]
+/N 1
+>>`,
+    ]);
+    expect(docData).toContainChunk([
+      '9 0 obj',
+      `<<
+/FunctionType 2
+/Domain [0 1]
+/C0 [0 0.501961 0]
+/C1 [1 0 0]
+/N 1
+>>`,
+    ]);
+    expect(docData).toContainChunk([
+      '10 0 obj',
+      `<<
+/FunctionType 3
+/Domain [0 1]
+/Functions [8 0 R 9 0 R]
+/Bounds [0.5]
+/Encode [0 1 0 1]
+>>`,
+    ]);
+  });
+
+  test('First stop after the start, embedded again', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0.5, 'green').stop(1, 'red');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.translate(10, 10);
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '15 0 obj',
+      `<<
+/FunctionType 3
+/Domain [0 1]
+/Functions [13 0 R 14 0 R]
+/Bounds [0.5]
+/Encode [0 1 0 1]
+>>`,
+    ]);
+  });
+
+  test('Single stop', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(1, 'red');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '8 0 obj',
+      `<<
+/FunctionType 2
+/Domain [0 1]
+/C0 [1 0 0]
+/C1 [1 0 0]
+/N 1
+>>`,
+    ]);
+    expect(docData).toContainChunk([
+      '10 0 obj',
+      `<<
+/ShadingType 2
+/ColorSpace /DeviceRGB
+/Coords [0 0 300 0]
+/Function 9 0 R
+/Extend [true true]
+>>`,
+    ]);
+  });
+
+  test('All stops at the end', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(1, 'red').stop(1, 'blue');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '8 0 obj',
+      `<<
+/FunctionType 2
+/Domain [0 1]
+/C0 [1 0 0]
+/C1 [0 0 1]
+/N 1
+>>`,
+    ]);
+    expect(docData).toContainChunk([
+      '9 0 obj',
+      `<<
+/FunctionType 3
+/Domain [0 1]
+/Functions [8 0 R]
+/Bounds []
+/Encode [0 1]
+>>`,
+    ]);
+  });
+
+  test('First stop after the start with opacity', () => {
+    const docData = logData(document);
+    const gradient = document.radialGradient(150, 150, 0, 150, 150, 100);
+    gradient.stop(0.5, 'green', 0.5).stop(1, 'red', 1);
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      `<<
+/FunctionType 2
+/Domain [0 1]
+/C0 [0.5]
+/C1 [0.5]
+/N 1
+>>`,
+    ]);
+    expect(docData).toContainChunk([
+      '15 0 obj',
+      `<<
+/FunctionType 3
+/Domain [0 1]
+/Functions [13 0 R 14 0 R]
+/Bounds [0.5]
+/Encode [0 1 0 1]
+>>`,
+    ]);
+  });
 });
