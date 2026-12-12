@@ -177,6 +177,44 @@ describe('Vector Graphics', () => {
     });
   });
 
+  describe('quadraticCurveTo', () => {
+    test.each([
+      [
+        'after moveTo',
+        (doc) => doc.moveTo(60, 540).quadraticCurveTo(60, 60, 540, 60),
+        '60 220 220 60 540 60 c',
+      ],
+      [
+        'drawn in reverse',
+        (doc) => doc.moveTo(540, 60).quadraticCurveTo(60, 60, 60, 540),
+        '220 60 60 220 60 540 c',
+      ],
+      [
+        'after lineTo',
+        (doc) =>
+          doc.moveTo(0, 0).lineTo(0, 30).quadraticCurveTo(30, 90, 60, 30),
+        '20 70 40 70 60 30 c',
+      ],
+      [
+        'after closePath',
+        (doc) =>
+          doc
+            .moveTo(10, 10)
+            .lineTo(40, 10)
+            .closePath()
+            .quadraticCurveTo(40, 70, 70, 10),
+        '30 50 50 50 70 10 c',
+      ],
+    ])('draws the equivalent cubic %s', (name, draw, curve) => {
+      const docData = logData(document);
+
+      draw(document).stroke();
+      document.end();
+
+      expect(docData.join('')).toContain(curve);
+    });
+  });
+
   describe('roundedRect', () => {
     test('uses borderRadius to draw rounded corners by default', () => {
       const docData = logData(document);
