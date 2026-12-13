@@ -167,6 +167,48 @@ describe('EmbeddedFont', () => {
     );
   });
 
+  describe('widths', () => {
+    // the widths the /W array of the CIDFont gives, from CID 0 on
+    const cidWidths = (pdf) =>
+      pdf
+        .match(/\/W \[0 \[([^\]]*)\]\]/)[1]
+        .split(' ')
+        .map(Number);
+
+    test('writes the width of the .notdef glyph in thousandths of an em', () => {
+      const doc = new PDFDocument({ compress: false });
+      // Roboto has 2048 units per em, and its .notdef glyph is 908 units wide.
+      // It has no U+4E2D, which is drawn with that glyph
+      doc.font('tests/fonts/Roboto-Regular.ttf').text('A中B');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBe(443.359375);
+    });
+
+    test('writes the .notdef width when no character is drawn with it', () => {
+      const doc = new PDFDocument({ compress: false });
+      doc.font('tests/fonts/Roboto-Regular.ttf').text('AB');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBe(443.359375);
+    });
+
+    test('gives the .notdef glyph the width text is laid out with', () => {
+      const doc = new PDFDocument({ compress: false });
+      // this subset of Noto Kufi Arabic has no A, and 2048 units per em
+      doc.font('tests/fonts/NotoKufiArabic-Subset.ttf').fontSize(10);
+      const width = doc.widthOfString('A');
+      doc.text('A');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBeCloseTo(width * 100, 4);
+    });
+
+    test('keeps the .notdef width of a font with 1000 units per em', () => {
+      const doc = new PDFDocument({ compress: false });
+      doc.font('tests/fonts/Montserrat-Bold.otf').text('A中B');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBe(587);
+    });
+  });
+
   describe('toUnicodeMap', () => {
     test('bfrange lines should not cross highcode boundary', () => {
       const doc = new PDFDocument({ compress: false });
