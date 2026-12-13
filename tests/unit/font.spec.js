@@ -5,7 +5,7 @@ import PDFDocument from '../../lib/document';
 import PDFFontFactory from '../../lib/font_factory';
 import StandardFont from '../../lib/font/standard';
 import { STANDARD_FONT_NAMES } from '../../lib/font/standard_fonts';
-import { logData, collectPdf, missingObjects } from './helpers';
+import { logData, collectPdf, missingObjects, renderPdf } from './helpers';
 
 describe('PDFFontFactory', () => {
   test.each(STANDARD_FONT_NAMES)('opens generated metrics for %s', (name) => {
@@ -135,6 +135,77 @@ describe('EmbeddedFont', () => {
       font.embed();
 
       expect(dictionary.data.BaseFont).toBe('BAJJZZ+Roboto-Regular');
+    });
+
+    test.each([
+      ['Roboto-Regular', 'Roboto-Regular'],
+      ['Roboto Regular', 'Roboto_Regular'],
+      ['A/B#%()<>[]{}\n\t', 'A#2FB#23#25#28#29#3C#3E#5B#5D#7B#7D#0A#09'],
+      ['A\0B\u012fC\u010aD\u{1f600}', 'A_B_C_D_'],
+    ])(
+      'writes %j as one PDF name in subset and complete fonts',
+      async (name, expected) => {
+        const font = create(readFileSync('tests/fonts/Roboto-Regular.ttf'));
+        Object.defineProperty(font, 'postscriptName', { value: name });
+        const doc = new PDFDocument();
+        doc.font(font).text('Hello');
+        doc.initForm({ embedFonts: true });
+        doc.formText('field', 10, 10, 100, 20);
+
+        // Check the final bytes, since the writer truncates code units to bytes.
+        const pdf = (await renderPdf(doc)).toString('latin1');
+        const subset = 'CZZZZZ+' + expected;
+        expect(pdf.match(/^\/(?:FontName|BaseFont) .+$/gm)).toEqual([
+          '/FontName /' + subset,
+          '/BaseFont /' + subset,
+          '/BaseFont /' + subset,
+          '/FontName /' + expected,
+          '/BaseFont /' + expected,
+          '/BaseFont /' + expected,
+        ]);
+      },
+    );
+  });
+
+  describe('widths', () => {
+    // the widths the /W array of the CIDFont gives, from CID 0 on
+    const cidWidths = (pdf) =>
+      pdf
+        .match(/\/W \[0 \[([^\]]*)\]\]/)[1]
+        .split(' ')
+        .map(Number);
+
+    test('writes the width of the .notdef glyph in thousandths of an em', () => {
+      const doc = new PDFDocument({ compress: false });
+      // Roboto has 2048 units per em, and its .notdef glyph is 908 units wide.
+      // It has no U+4E2D, which is drawn with that glyph
+      doc.font('tests/fonts/Roboto-Regular.ttf').text('A中B');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBe(443.359375);
+    });
+
+    test('writes the .notdef width when no character is drawn with it', () => {
+      const doc = new PDFDocument({ compress: false });
+      doc.font('tests/fonts/Roboto-Regular.ttf').text('AB');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBe(443.359375);
+    });
+
+    test('gives the .notdef glyph the width text is laid out with', () => {
+      const doc = new PDFDocument({ compress: false });
+      // this subset of Noto Kufi Arabic has no A, and 2048 units per em
+      doc.font('tests/fonts/NotoKufiArabic-Subset.ttf').fontSize(10);
+      const width = doc.widthOfString('A');
+      doc.text('A');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBeCloseTo(width * 100, 4);
+    });
+
+    test('keeps the .notdef width of a font with 1000 units per em', () => {
+      const doc = new PDFDocument({ compress: false });
+      doc.font('tests/fonts/Montserrat-Bold.otf').text('A中B');
+
+      expect(cidWidths(collectPdf(doc))[0]).toBe(587);
     });
   });
 

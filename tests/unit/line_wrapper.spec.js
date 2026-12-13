@@ -312,6 +312,27 @@ describe('LineWrapper', () => {
     expect(firstLineGeometry).toEqual({ x: 50, lineWidth: 250 });
   });
 
+  test.each([
+    ['123456789012', {}, ['abc', '1234567', '89012']],
+    ['x 1234567890', {}, ['abc', 'x ', '1234567890']],
+    [
+      '1234567890',
+      { indent: 6, indentAllLines: true },
+      ['abc', '123456', '7890'],
+    ],
+  ])(
+    'wraps continued text "%s" at the full column width',
+    (text, options, expected) => {
+      document.font('Courier', 10); // ten characters per line before indentation
+      const wrapper = new LineWrapper(document, { width: 60, ...options });
+      const lines = [];
+      wrapper.on('line', (line) => lines.push(line));
+      wrapper.wrap('abc', { ...options, continued: true });
+      wrapper.wrap(text, options);
+      expect(lines).toEqual(expected);
+    },
+  );
+
   test('indentAllLines keeps the indent when the text is continued', () => {
     const geometry = [];
     const line = document._line;
