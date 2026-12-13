@@ -30,6 +30,11 @@ The `highlight`, `underline`, `strike`, `lineAnnotation`, `rectAnnotation`
 and `ellipseAnnotation` methods take a `Contents` option, the text that
 viewers show in the pop-up note of the annotation.
 
+Every annotation method also takes a `Border` option, an array of the
+horizontal and vertical corner radius and the border width, optionally
+followed by a dash array, such as `[0, 0, 1, [3, 2]]`. The default
+`[0, 0, 0]` draws no border.
+
 If you are adding an annotation to a piece of text, such as a link or
 underline, you will need to know the width and height of the text in order to
 create the required rectangle for the annotation. There are two methods that

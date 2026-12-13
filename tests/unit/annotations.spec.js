@@ -310,6 +310,55 @@ describe('Annotations', () => {
     });
   });
 
+  describe('Border', () => {
+    test.each([
+      [
+        'link',
+        (doc, options) =>
+          doc.link(10, 30, 30, 30, 'http://example.com', options),
+      ],
+      [
+        'rectAnnotation',
+        (doc, options) => doc.rectAnnotation(10, 30, 30, 30, options),
+      ],
+      [
+        'annotate',
+        (doc, options) =>
+          doc.annotate(10, 30, 30, 30, { Subtype: 'Text', ...options }),
+      ],
+    ])('%s keeps a Border passed by the caller', (_n, add) => {
+      const docData = logData(document);
+
+      add(document, { Border: [0, 0, 2] });
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Border [0 0 2]');
+      expect(dataStr).not.toContain('/Border [0 0 0]');
+    });
+
+    test('keeps the dash array of a Border', () => {
+      const docData = logData(document);
+
+      document.rectAnnotation(10, 30, 30, 30, { Border: [0, 0, 1, [3, 2]] });
+
+      expect(docData.join('\n')).toContain('/Border [0 0 1 [3 2]]');
+    });
+
+    test.each([
+      ['absent', {}],
+      ['null', { Border: null }],
+      ['undefined', { Border: undefined }],
+    ])('draws no border when Border is %s', (_n, options) => {
+      const docData = logData(document);
+
+      document.rectAnnotation(10, 30, 30, 30, options);
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Border [0 0 0]');
+      expect(dataStr).not.toContain('/Border null');
+    });
+  });
+
   describe('note', () => {
     test.each([
       ['null', null],
