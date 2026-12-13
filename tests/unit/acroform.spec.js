@@ -403,6 +403,23 @@ describe('acroform', () => {
     );
   });
 
+  test('a shared AA option is not modified by the field formats', () => {
+    doc.initForm();
+    const AA = { E: { S: 'JavaScript', JS: new String('enter();') } };
+    doc.formText('dollars', 20, 20, 50, 20, {
+      AA,
+      format: { type: 'number', nDec: 2 },
+    });
+    doc.formText('ratio', 20, 50, 50, 20, {
+      AA,
+      format: { type: 'percent', nDec: 1 },
+    });
+    const [dollars, ratio] = doc.page.annotations;
+    expect(String(dollars.data.AA.K.JS)).toContain('AFNumber_Keystroke');
+    expect(String(ratio.data.AA.K.JS)).toContain('AFPercent_Keystroke');
+    expect(Object.keys(AA)).toEqual(['E']);
+  });
+
   test('type flags do not leak implementation markers', () => {
     doc.initForm();
     const docData = logData(doc);
@@ -418,13 +435,25 @@ describe('acroform', () => {
     expect(docData[4]).not.toContain('/Combo');
   });
 
+  test('writes numeric choice values and defaults as PDF text strings', () => {
+    doc.initForm();
+    const docData = logData(doc);
+    doc.formCombo('quantity', 20, 20, 50, 20, {
+      select: ['0', '1'],
+      value: 0,
+      defaultValue: 1,
+    });
+    expect(docData[1]).toContain('/V (0)');
+    expect(docData[1]).toContain('/DV (1)');
+  });
+
   describe('text format', () => {
     test('number', () => {
       const expected = [
         '10 0 obj',
-        '<<\n/FT /Tx\n/V 32.98\n/AA <<\n/K <<\n/S /JavaScript\n' +
-          '/JS (AFNumber_Keystroke\\(2,1,"MinusBlack",null,"$",true\\);)\n>>\n' +
-          '/F <<\n/S /JavaScript\n/JS (AFNumber_Format\\(2,1,"MinusBlack",null,"$",true\\);)\n>>\n>>\n' +
+        '<<\n/FT /Tx\n/V (32.98)\n/AA <<\n/K <<\n/S /JavaScript\n' +
+          '/JS (AFNumber_Keystroke\\(2,1,0,null,"$",true\\);)\n>>\n' +
+          '/F <<\n/S /JavaScript\n/JS (AFNumber_Format\\(2,1,0,null,"$",true\\);)\n>>\n>>\n' +
           '/T (dollars)\n/Subtype /Widget\n/F 4\n/Type /Annot\n/Rect [20 752 70 772]\n/Border [0 0 0]\n/C [0 0 0]\n>>',
         'endobj',
       ];
@@ -443,6 +472,36 @@ describe('acroform', () => {
       expect(docData.length).toBe(3);
       expect(docData).toContainChunk(expected);
     });
+    test.each([
+      ['MinusBlack', 0],
+      ['Red', 1],
+      ['ParensBlack', 2],
+      ['ParensRed', 3],
+    ])('number negStyle %s is passed as %i', (negStyle, index) => {
+      // AFNumber_Format compares negStyle with 0 to 3. Passed by name, it
+      // matched none of them and negative numbers were shown without a sign
+      doc.initForm();
+      doc.formText('dollars', 20, 20, 50, 20, {
+        format: { type: 'number', nDec: 2, negStyle, currency: '$' },
+      });
+      const [field] = doc.page.annotations;
+      expect(String(field.data.AA.K.JS)).toBe(
+        `AFNumber_Keystroke(2,1,${index},null,"$",true);`,
+      );
+      expect(String(field.data.AA.F.JS)).toBe(
+        `AFNumber_Format(2,1,${index},null,"$",true);`,
+      );
+    });
+
+    test('number with an unknown negStyle throws', () => {
+      doc.initForm();
+      expect(() =>
+        doc.formText('dollars', 20, 20, 50, 20, {
+          format: { type: 'number', negStyle: 'parensRed' },
+        }),
+      ).toThrow("Invalid number format negStyle 'parensRed'");
+    });
+
     test('date', () => {
       const expected = [
         '10 0 obj',
@@ -532,6 +591,16 @@ describe('acroform', () => {
     doc.formText('flags', 20, 20, 50, 20, opts);
     expect(docData.length).toBe(3);
     expect(docData).toContainChunk(expected);
+  });
+
+  test('toggleToOffButton keeps a selected radio button from turning off', () => {
+    doc.initForm();
+    const docData = logData(doc);
+    doc.formRadioButton('radio1', 20, 20, 50, 20, { toggleToOffButton: true });
+    doc.formRadioButton('radio2', 20, 50, 50, 20);
+    // 49152 = Radio (bit 16) + NoToggleToOff (bit 15), ISO 32000-1 Table 226
+    expect(docData[1]).toContain('/Ff 49152');
+    expect(docData[4]).toContain('/Ff 32768');
   });
 
   test('false flags should be ignored', () => {

@@ -26,6 +26,10 @@ A custom icon can be set using option `Name` property. Possible values are:
 `'Comment'`, `'Key'`, `'Note'`, `'Help'`, `'NewParagraph'`, `'Paragraph'`
 and `'Insert'`.
 
+The `highlight`, `underline`, `strike`, `lineAnnotation`, `rectAnnotation`
+and `ellipseAnnotation` methods take a `Contents` option, the text that
+viewers show in the pop-up note of the annotation.
+
 If you are adding an annotation to a piece of text, such as a link or
 underline, you will need to know the width and height of the text in order to
 create the required rectangle for the annotation. There are two methods that

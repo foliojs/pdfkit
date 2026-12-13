@@ -72,6 +72,36 @@ describe('document information in XMP', () => {
     },
   );
 
+  test('writes ModDate as xmp:ModifyDate at the same instant', async () => {
+    const doc = new PDFDocument({
+      pdfVersion: '1.4',
+      subset: 'PDF/A-1b',
+      info: {
+        CreationDate: new Date(Date.UTC(2026, 0, 1, 23, 59, 59, 999)),
+        ModDate: new Date(Date.UTC(2026, 0, 2, 3, 4, 5, 678)),
+      },
+    });
+    const pdf = await finish(doc);
+    const xml = pdf.match(/<x:xmpmeta[\s\S]*?<\/x:xmpmeta>/)[0];
+    expect(pdf).toContain('(D:20260101235959Z)');
+    expect(xml).toContain(
+      '<xmp:CreateDate>2026-01-01T23:59:59Z</xmp:CreateDate>',
+    );
+    expect(pdf).toContain('(D:20260102030405Z)');
+    expect(xml).toContain(
+      '<xmp:ModifyDate>2026-01-02T03:04:05Z</xmp:ModifyDate>',
+    );
+  });
+
+  test.each([
+    ['absent', {}],
+    ['a string', { ModDate: 'D:20260102030405Z' }],
+    ['an invalid date', { ModDate: new Date(NaN) }],
+  ])('omits xmp:ModifyDate when ModDate is %s', async (_, info) => {
+    const doc = new PDFDocument({ pdfVersion: '1.4', info });
+    expect(await finish(doc)).not.toContain('xmp:ModifyDate');
+  });
+
   test('does not emit XMP in PDF 1.3', async () => {
     const doc = new PDFDocument({ pdfVersion: '1.3', info: { Title: 'R&D' } });
     expect(await finish(doc)).not.toContain('<x:xmpmeta');

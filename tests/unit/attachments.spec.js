@@ -1,6 +1,6 @@
 import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
-import { logData } from './helpers';
+import { collectPdf, logData } from './helpers';
 import { createHash } from 'crypto';
 
 // manual mock for PDFSecurity to ensure stored id will be the same across different systems
@@ -39,7 +39,7 @@ describe('file', () => {
 /Params <<
 /CreationDate (D:20180201000000Z)
 /ModDate (D:20180201000000Z)
-/CheckSum (${md5})
+/CheckSum <${md5}>
 /Size 12
 >>
 /Subtype /text#2Fplain
@@ -77,6 +77,15 @@ describe('file', () => {
     ]);
   });
 
+  test.each([
+    { name: 'constructor' },
+    { name: '__proto__', type: 'text/plain' },
+  ])('lists an attachment named $name in EmbeddedFiles', (options) => {
+    const ref = document.file(Buffer.from('example text'), options);
+
+    expect(collectPdf(document)).toContain(`(${options.name}) ${ref}`);
+  });
+
   test('with description', () => {
     const docData = logData(document);
 
@@ -97,7 +106,7 @@ describe('file', () => {
 /Params <<
 /CreationDate (D:20180201000000Z)
 /ModDate (D:20180201000000Z)
-/CheckSum (${md5})
+/CheckSum <${md5}>
 /Size 12
 >>
 /Length 20
@@ -155,7 +164,7 @@ describe('file', () => {
 /Params <<
 /CreationDate (D:20180201000000Z)
 /ModDate (D:20180201000000Z)
-/CheckSum (${md5})
+/CheckSum <${md5}>
 /Size 12
 >>
 /Length 20

@@ -98,7 +98,7 @@ below.
 * `indentAllLines` - wheter to indent all lines of a paragraph (`false` by default - indents only the first line)
 * `paragraphGap` - the amount of space between each paragraph of text
 * `lineGap` - the amount of space between each line of text
-* `wordSpacing` - the amount of space between each word in the text
+* `wordSpacing` - the amount of space between each word in the text. A negative value brings the words closer together
 * `characterSpacing` - the amount of space between each character in the text
 * `horizontalScaling` - ability to scale text horizontally (`100` percent by default)
 * `fill` - whether to fill the text (`true` by default)

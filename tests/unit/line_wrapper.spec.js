@@ -1,4 +1,5 @@
 import PDFDocument from '../../lib/document';
+import { vi } from 'vitest';
 import LineWrapper from '../../lib/line_wrapper';
 
 describe('LineWrapper', () => {
@@ -9,6 +10,39 @@ describe('LineWrapper', () => {
       compress: false,
       margin: 0,
     });
+  });
+
+  test.each([
+    ['Roboto-Regular.ttf', 'Jane ', 'Taylor', { features: ['kern'] }, 56.294],
+    ['Montserrat-Bold.otf', 'North-', 'America', {}, 85.773],
+  ])(
+    'checks the joined width before wrapping %s',
+    (font, first, second, options, width) => {
+      document.font('tests/fonts/' + font, 11);
+      const text = first + second;
+      for (const [available, expected] of [
+        [width, [text]],
+        [document.widthOfString(text, options) - 0.1, [first, second]],
+      ]) {
+        const wrapper = new LineWrapper(document, {
+          ...options,
+          width: available,
+        });
+        const lines = [];
+        wrapper.on('line', (line) => lines.push(line));
+        wrapper.wrap(text, options);
+        expect(lines).toEqual(expected);
+      }
+    },
+  );
+
+  test('a wide embedded-font line only measures individual words', () => {
+    document.font('tests/fonts/Roboto-Regular.ttf', 11);
+    const options = { width: 200, features: ['kern'] };
+    const wrapper = new LineWrapper(document, options);
+    const widths = vi.spyOn(wrapper, 'wordWidth');
+    wrapper.wrap('Jane Taylor', options);
+    expect(widths.mock.calls).toEqual([['Jane '], ['Taylor']]);
   });
 
   describe('negative line width', () => {
@@ -399,6 +433,224 @@ describe('LineWrapper', () => {
       lines.forEach((line) => {
         expect(document.widthOfString(line)).toBeLessThanOrEqual(120);
       });
+    });
+  });
+
+  describe('characters above U+FFFF #1880', () => {
+    const word = '\u{24256}'.repeat(20);
+    const halfCharacter =
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+    // Roboto draws each of these characters, and each half of one, as the
+    // same missing glyph, and the character spacing, which counts string
+    // indexes, makes half a character fit where a whole one does not
+    const wrapAtEachWidth = (text, options) => {
+      const results = [];
+      for (let width = 20; width <= 120; width++) {
+        const doc = new PDFDocument({ compress: false, margin: 0 });
+        doc.font('tests/fonts/Roboto-Regular.ttf');
+        const wrapper = new LineWrapper(doc, { width, ...options });
+        const lines = [];
+        wrapper.on('line', (line) => {
+          lines.push(line);
+          doc.y += doc.currentLineHeight(true);
+        });
+        wrapper.wrap(text, { width, ...options });
+        results.push(lines);
+      }
+      return results;
+    };
+
+    test('splits a word wider than the line between two characters', () => {
+      const results = wrapAtEachWidth(word, {
+        characterSpacing: 2,
+        lineBreak: 'whitespace',
+      });
+
+      results.forEach((lines) => {
+        expect(lines.join('')).toBe(word);
+        lines.forEach((line) => expect(line).not.toMatch(halfCharacter));
+      });
+    });
+
+    test('removes whole characters to make room for the ellipsis', () => {
+      const results = wrapAtEachWidth(word + word, {
+        characterSpacing: 2,
+        height: 20,
+        ellipsis: true,
+      });
+
+      results.forEach((lines) => {
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toMatch(/…$/);
+        expect(lines[0]).not.toMatch(halfCharacter);
+      });
+    });
+  });
+
+  describe('characters outside the BMP #1872', () => {
+    // 𝕆 and the other double-struck letters are surrogate pairs in a JS string
+    const word = '𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ'.repeat(3);
+    const splitsPair = (line) =>
+      /^[\uDC00-\uDFFF]/.test(line) || /[\uD800-\uDBFF]$/.test(line);
+
+    const wrapLines = (text, options) => {
+      // needs real glyphs: the standard fonts give these no width, and with
+      // .notdef half a pair is as wide as the whole one
+      document.font('examples/fonts/DejaVuSans.ttf');
+      const lines = [];
+      const wrapper = new LineWrapper(document, options);
+      wrapper.on('line', (line) => {
+        lines.push(line);
+        document.y += 10;
+      });
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    test.each([17, 23, 31, 47, 60, 75])(
+      'does not split a surrogate pair when it breaks a long word (width %i)',
+      (width) => {
+        const lines = wrapLines(word, { width });
+        expect(lines.length).toBeGreaterThan(1);
+        expect(lines.filter(splitsPair)).toEqual([]);
+        expect(lines.join('')).toBe(word);
+      },
+    );
+
+    test.each([20, 37, 55])(
+      'does not leave half a surrogate pair before the ellipsis (width %i)',
+      (width) => {
+        const lines = wrapLines(`${word} ${word}`, {
+          width,
+          height: 10,
+          ellipsis: true,
+        });
+        expect(lines).toHaveLength(1);
+        expect(lines[0].endsWith('…')).toBe(true);
+        expect(splitsPair(lines[0].slice(0, -1))).toBe(false);
+      },
+    );
+  });
+
+  describe('last word of a paragraph on a line of its own', () => {
+    // two full lines of 100 points, then a last word that does not fit on
+    // the second one, so it goes alone on a third line
+    const paragraph = () => {
+      const lh = document.currentLineHeight(true);
+      let text = 'word';
+      while (
+        document.heightOfString(`${text} word`, { width: 100 }) <=
+        2 * lh
+      ) {
+        text += ' word';
+      }
+      return `${text} lastword`;
+    };
+
+    const wrapLines = (text, options) => {
+      const wrapper = new LineWrapper(document, options);
+      const lines = [];
+      wrapper.on('line', (buffer) => {
+        lines.push({
+          text: buffer.trim(),
+          x: document.x,
+          y: document.y,
+          page: document.page,
+        });
+        document.y += document.currentLineHeight(true);
+      });
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    test('moves to the next column when the column is full', () => {
+      const lh = document.currentLineHeight(true);
+      const options = { width: 210, columns: 2, columnGap: 10, height: 2 * lh };
+      const lines = wrapLines(`${paragraph()}\nnext`, options);
+
+      expect(lines.map((line) => line.text.split(' ').pop())).toEqual([
+        'word',
+        'word',
+        'lastword',
+        'next',
+      ]);
+      // nothing below the height of the columns
+      lines.forEach((line) => {
+        expect(line.y + lh).toBeLessThanOrEqual(2 * lh);
+      });
+      expect(lines[2]).toMatchObject({ x: 110, y: 0 });
+      expect(lines[3]).toMatchObject({ x: 110, y: lh });
+    });
+
+    test('moves to a new page when the page is full', () => {
+      document.on('pageAdded', () => {});
+      const lh = document.currentLineHeight(true);
+      const first = document.page;
+      document.y = document.page.maxY() - 2 * lh;
+      const lines = wrapLines(`${paragraph()}\nnext`, { width: 100 });
+
+      expect(lines.map((line) => line.page === first)).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
+      expect(lines[2].text).toBe('lastword');
+      expect(lines[1].y + lh).toBeLessThanOrEqual(first.maxY());
+    });
+  });
+
+  describe('a word that ends in a soft hyphen', () => {
+    const wrapLines = (text, options) => {
+      const wrapper = new LineWrapper(document, options);
+      const lines = [];
+      wrapper.on('line', (buffer) => {
+        lines.push(buffer.trimEnd());
+        document.y += document.currentLineHeight(true);
+      });
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    // the standard fonts draw a soft hyphen with the hyphen glyph, so its
+    // width already pays for the hyphen shown at the end of the line
+    test('starts a paragraph when it fits with its hyphen', () => {
+      const width = document.widthOfString('Kranken-');
+      expect(wrapLines('Kranken\u00ADhaus', { width })).toEqual([
+        'Kranken-',
+        'haus',
+      ]);
+    });
+
+    test('stays on the line when it fits with its hyphen', () => {
+      const width = document.widthOfString('a computer-');
+      expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
+        'a computer-',
+        'screen',
+      ]);
+    });
+
+    test('moves to the next line when its hyphen does not fit', () => {
+      const width = document.widthOfString('a computer-') - 0.1;
+      expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
+        'a',
+        'computer-',
+        'screen',
+      ]);
+    });
+
+    test('leaves room for the hyphen in an embedded font', () => {
+      // embedded fonts give the soft hyphen no width
+      document.font('tests/fonts/Roboto-Regular.ttf');
+      const width = document.widthOfString('a computer-');
+      expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
+        'a computer-',
+        'screen',
+      ]);
+      expect(
+        wrapLines('a computer\u00ADscreen', { width: width - 0.1 }),
+      ).toEqual(['a', 'computer-', 'screen']);
     });
   });
 });

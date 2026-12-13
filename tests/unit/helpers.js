@@ -177,6 +177,22 @@ function collectPdf(doc) {
 }
 
 /**
+ * End the document and resolve with every byte it wrote, including the header
+ * that logData and collectPdf miss as it is written in the constructor.
+ * @param {PDFDocument} doc
+ * @return {Promise<Buffer>}
+ */
+function renderPdf(doc) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    doc.end();
+  });
+}
+
+/**
  * Return object ids that are referenced but never defined in a PDF string.
  * An empty result means no dangling references.
  * @param {string} pdf
@@ -194,5 +210,6 @@ export {
   parseTextStreams,
   getObjects,
   collectPdf,
+  renderPdf,
   missingObjects,
 };

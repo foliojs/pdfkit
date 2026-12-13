@@ -111,4 +111,32 @@ f\n`,
 >>`,
     ]);
   });
+
+  test('Tiling pattern used again on a new page', () => {
+    const docData = logData(document);
+    const pattern = document.pattern(
+      [1, 1, 4, 4],
+      3,
+      3,
+      '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
+    );
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']);
+    document.addPage();
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']).end();
+
+    // the resources of the second page
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/ColorSpace <<
+/CsPDeviceCMYK 15 0 R
+/CsPDeviceRGB 16 0 R
+>>
+/Pattern <<
+/P1 11 0 R
+>>
+>>`,
+    ]);
+  });
 });

@@ -1,12 +1,14 @@
 import { md5Hash, md5Hex } from '../../lib/crypto/md5';
 import sha256Hash from '../../lib/crypto/sha256';
+import sha384Hash from '../../lib/crypto/sha384';
+import sha512Hash from '../../lib/crypto/sha512';
 import { aesCbcEncrypt, aesEcbEncrypt } from '../../lib/crypto/aes';
 import rc4 from '../../lib/crypto/rc4';
 import randomBytes from '../../lib/crypto/random';
 
 describe('crypto/md5', () => {
   test('md5Hash returns correct hash for string', () => {
-    const result = md5Hash('hello');
+    const result = md5Hash(new TextEncoder().encode('hello'));
     const hex = Array.from(result, (b) => b.toString(16).padStart(2, '0')).join(
       '',
     );
@@ -23,11 +25,13 @@ describe('crypto/md5', () => {
   });
 
   test('md5Hex returns hex string', () => {
-    expect(md5Hex('hello')).toBe('5d41402abc4b2a76b9719d911017c592');
+    expect(md5Hex(new TextEncoder().encode('hello'))).toBe(
+      '5d41402abc4b2a76b9719d911017c592',
+    );
   });
 
   test('md5Hash empty string', () => {
-    const hex = md5Hex('');
+    const hex = md5Hex(new TextEncoder().encode(''));
     expect(hex).toBe('d41d8cd98f00b204e9800998ecf8427e');
   });
 });
@@ -51,6 +55,32 @@ describe('crypto/sha256', () => {
     );
     expect(hex).toBe(
       'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    );
+  });
+});
+
+describe('crypto/sha384', () => {
+  test('sha384Hash returns correct hash', () => {
+    const input = new TextEncoder().encode('hello');
+    const result = sha384Hash(input);
+    const hex = Array.from(result, (b) => b.toString(16).padStart(2, '0')).join(
+      '',
+    );
+    expect(hex).toBe(
+      '59e1748777448c69de6b800d7a33bbfb9ff1b463e44354c3553bcdb9c666fa90125a3c79f90397bdf5f6a13de828684f',
+    );
+  });
+});
+
+describe('crypto/sha512', () => {
+  test('sha512Hash returns correct hash', () => {
+    const input = new TextEncoder().encode('hello');
+    const result = sha512Hash(input);
+    const hex = Array.from(result, (b) => b.toString(16).padStart(2, '0')).join(
+      '',
+    );
+    expect(hex).toBe(
+      '9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043',
     );
   });
 });
