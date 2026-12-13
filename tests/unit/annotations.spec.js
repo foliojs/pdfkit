@@ -252,6 +252,74 @@ describe('Annotations', () => {
     });
   });
 
+  describe('textAnnotation', () => {
+    test.each([
+      ['red', '1 0 0 rg'],
+      ['#00f', '0 0 1 rg'],
+      ['#00ff00', '0 1 0 rg'],
+      [[255, 0, 255], '1 0 1 rg'],
+      [[0, 100, 100, 0], '0 1 1 0 k'],
+      ['PANTONE185C', '0 1 0.78 0.09 k'],
+    ])('writes textColor %j in the default appearance', (textColor, da) => {
+      document.addSpotColor('PANTONE185C', 0, 100, 78, 9);
+      const docData = logData(document);
+      const options = Object.freeze({ textColor, color: 'white' });
+
+      expect(document.textAnnotation(10, 30, 100, 30, 'Read me', options)).toBe(
+        document,
+      );
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Subtype /FreeText');
+      expect(dataStr).toContain('/Contents (Read me)');
+      expect(dataStr).toContain(`/DA (${da})`);
+      expect(dataStr).toContain('/C [1 1 1]');
+      expect(dataStr).not.toContain('/textColor');
+      expect(options).toEqual({ textColor, color: 'white' });
+      expect(document._root.data).not.toHaveProperty('AcroForm');
+    });
+
+    test.each([[undefined], [null], ['not-a-color'], [[1, 2]]])(
+      'keeps an empty appearance for textColor %j',
+      (textColor) => {
+        const docData = logData(document);
+
+        document.textAnnotation(10, 30, 100, 30, 'Read me', { textColor });
+
+        expect(docData.join('\n')).toContain('/DA ()');
+        expect(docData.join('\n')).not.toContain('/textColor');
+      },
+    );
+
+    test('keeps the default appearance and background without options', () => {
+      const docData = logData(document);
+
+      document.textAnnotation(10, 30, 100, 30, 'Read me');
+
+      expect(docData.join('\n')).toContain('/DA ()');
+      expect(docData.join('\n')).toContain('/C [0 0 0]');
+    });
+
+    test('does not change page drawing color or existing form resources', () => {
+      document.fillColor('blue').initForm();
+      document.formText('name', 10, 100, 100, 30);
+      const form = document._root.data.AcroForm;
+      const fields = [...form.data.Fields];
+      const fonts = { ...document._acroform.fonts };
+      const content = [...document.page.content.buffer];
+      const docData = logData(document);
+
+      document.textAnnotation(10, 30, 100, 30, 'Read me', { textColor: 'red' });
+
+      expect(docData.join('\n')).toContain('/DA (1 0 0 rg)');
+      expect(document._fillColor).toEqual(['blue', undefined]);
+      expect(document.page.content.buffer).toEqual(content);
+      expect(document._root.data.AcroForm).toBe(form);
+      expect(form.data.Fields).toEqual(fields);
+      expect(document._acroform.fonts).toEqual(fonts);
+    });
+  });
+
   describe('text markup QuadPoints', () => {
     test.each([
       ['highlight', (doc) => doc.highlight(10, 30, 30, 30)],
