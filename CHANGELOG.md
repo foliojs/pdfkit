@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix a long word running past the right edge of a column when it starts a continued text fragment. Words that fit on a fresh line still move there intact. Fixes #1148
 - Fix a gradient used again on another page, with the same transformation, being left out of the resources of that page. The page painted with a `/Sh1` pattern missing from its `/Pattern` resources, where ISO 32000-1, 7.8.3 requires every named resource of a content stream, so pdf.js stopped drawing the page there and left out the fill and everything after it. This also hit gradient text that wraps onto a new page. A gradient is now added to the resources of every page it is used on, as tiling patterns already are, and a gradient with opacity is embedded again on a page of another size
 - Fix gradients whose first stop comes after 0 ignoring the position of that stop. It was drawn at 0, so stops at 0.5 and 1 blended over the whole gradient, and a single stop at 1 gave a shading without the `/Function` that ISO 32000-1 requires. The first color now stays solid from the start to that stop, unless two or more stops are all at 1
 - Fix a character that WinAnsi cannot encode, such as a Greek or Cyrillic letter, a combining mark or an emoji, garbling the rest of the text in the standard fonts. Its code was written with three or more hex digits, which shifted every byte after it, so `αγΩЭ` drew as `;³:”-`. It is now written as the `.notdef` code, the glyph and width it was already measured with
