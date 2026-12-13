@@ -5,7 +5,7 @@ import PDFDocument from '../../lib/document';
 import PDFFontFactory from '../../lib/font_factory';
 import StandardFont from '../../lib/font/standard';
 import { STANDARD_FONT_NAMES } from '../../lib/font/standard_fonts';
-import { logData, collectPdf, missingObjects } from './helpers';
+import { logData, collectPdf, missingObjects, renderPdf } from './helpers';
 
 describe('PDFFontFactory', () => {
   test.each(STANDARD_FONT_NAMES)('opens generated metrics for %s', (name) => {
@@ -136,6 +136,35 @@ describe('EmbeddedFont', () => {
 
       expect(dictionary.data.BaseFont).toBe('BAJJZZ+Roboto-Regular');
     });
+
+    test.each([
+      ['Roboto-Regular', 'Roboto-Regular'],
+      ['Roboto Regular', 'Roboto_Regular'],
+      ['A/B#%()<>[]{}\n\t', 'A#2FB#23#25#28#29#3C#3E#5B#5D#7B#7D#0A#09'],
+      ['A\0B\u012fC\u010aD\u{1f600}', 'A_B_C_D_'],
+    ])(
+      'writes %j as one PDF name in subset and complete fonts',
+      async (name, expected) => {
+        const font = create(readFileSync('tests/fonts/Roboto-Regular.ttf'));
+        Object.defineProperty(font, 'postscriptName', { value: name });
+        const doc = new PDFDocument();
+        doc.font(font).text('Hello');
+        doc.initForm({ embedFonts: true });
+        doc.formText('field', 10, 10, 100, 20);
+
+        // Check the final bytes, since the writer truncates code units to bytes.
+        const pdf = (await renderPdf(doc)).toString('latin1');
+        const subset = 'CZZZZZ+' + expected;
+        expect(pdf.match(/^\/(?:FontName|BaseFont) .+$/gm)).toEqual([
+          '/FontName /' + subset,
+          '/BaseFont /' + subset,
+          '/BaseFont /' + subset,
+          '/FontName /' + expected,
+          '/BaseFont /' + expected,
+          '/BaseFont /' + expected,
+        ]);
+      },
+    );
   });
 
   describe('toUnicodeMap', () => {

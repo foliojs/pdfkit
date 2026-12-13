@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Prevent PDF syntax injection through the PostScript name of an untrusted font. PDFKit now escapes the name when writing `/BaseFont` and `/FontName` for both subset and fully embedded fonts
 - Fix justified text with a negative `wordSpacing` running past the width. A line the negative spacing made room for now has its gaps shrunk to fit. Fixes #1458
 - Fix `doc.switchToPage()` keeping the transformation of the page drawn on last. A link, note or other annotation added after switching back to a page of another height, or after a `translate()`, `scale()` or `rotate()` left on another page, got a `/Rect` mapped for that other page, a gradient painted there was embedded again with the matrix of that other page, and `restore()` went back to a transformation saved on the other page. Content added to a page continues its content stream, which ISO 32000-1, 8.4.1 starts with the default graphics state on every page. `switchToPage()` now goes back to the transformation and the `save()` stack that page was left with
 - Fix a long word running past the right edge of a column when it starts a continued text fragment. Words that fit on a fresh line still move there intact. Fixes #1148
