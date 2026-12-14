@@ -253,10 +253,36 @@ describe('Annotations', () => {
   });
 
   describe('text markup QuadPoints', () => {
+    test('underline follows the direction of rotated text', () => {
+      const docData = logData(document);
+
+      document.rotate(90, { origin: [100, 20] });
+      document.underline(100, 20, 40, 10);
+
+      const data = docData.join('\n');
+      expect(data).toContain('/Rect [90 732 100 772]');
+      expect(data).toContain('/QuadPoints [100 772 100 732 90 772 90 732]');
+    });
+
+    test('highlight follows a skewed area inside its bounding box', () => {
+      const docData = logData(document);
+
+      document.transform(1, 0, 0.5, 1, 0, 0);
+      document.highlight(100, 20, 40, 10);
+
+      const data = docData.join('\n');
+      expect(data).toContain('/Rect [110 762 155 772]');
+      expect(data).toContain('/QuadPoints [110 772 150 772 115 762 155 762]');
+    });
+
     test.each([
       ['highlight', (doc) => doc.highlight(10, 30, 30, 30)],
       ['underline', (doc) => doc.underline(10, 30, 30, 30)],
       ['strike', (doc) => doc.strike(10, 30, 30, 30)],
+      [
+        'strike with negative dimensions',
+        (doc) => doc.strike(40, 60, -30, -30),
+      ],
     ])('%s covers its rectangle with QuadPoints', (_n, add) => {
       const docData = logData(document);
 
