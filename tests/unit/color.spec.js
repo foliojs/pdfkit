@@ -44,6 +44,34 @@ describe('color', function () {
     expect(color.values).toEqual([0.1, 0.2, 0.3, 0.4]);
   });
 
+  test('normalize a spot color to its alternate without changing the spot color', function () {
+    const doc = new PDFDocument();
+    doc.addSpotColor('PANTONE185C', 0, 100, 78, 9);
+    const spotColor = doc.spotColors.PANTONE185C;
+    Object.freeze(spotColor.values);
+
+    const alternate = doc._normalizeColor('PANTONE185C', false);
+    expect(Array.isArray(alternate)).toBe(true);
+    expect(alternate).toEqual([0, 1, 0.78, 0.09]);
+    expect(doc._normalizeColor('PANTONE185C')).toBe(spotColor);
+    expect(spotColor.values).toEqual([0, 100, 78, 9]);
+  });
+
+  test.each([
+    ['RED', [1, 0, 0]],
+    ['#00f', [0, 0, 1]],
+    ['#00ff00', [0, 1, 0]],
+    [Object.freeze([255, 0, 255]), [1, 0, 1]],
+    [Object.freeze([0, 100, 100, 0]), [0, 1, 1, 0]],
+    [undefined, null],
+    [null, null],
+    ['not-a-color', null],
+  ])('normalize %j with spot colors disabled', (color, expected) => {
+    const doc = new PDFDocument();
+
+    expect(doc._normalizeColor(color, false)).toEqual(expected);
+  });
+
   test('spot color', function () {
     const doc = new PDFDocument();
     const data = logData(doc);

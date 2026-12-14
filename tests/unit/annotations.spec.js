@@ -300,6 +300,29 @@ describe('Annotations', () => {
       expect(docData.join('\n')).toContain('/C [0 0 0]');
     });
 
+    test('keeps spot colors available for page drawing after using their alternate', () => {
+      document.addSpotColor('PANTONE185C', 0, 100, 78, 9);
+      const spotColor = document.spotColors.PANTONE185C;
+      const content = [...document.page.content.buffer];
+      const docData = logData(document);
+
+      document.textAnnotation(10, 30, 100, 30, 'Read me', {
+        textColor: 'PANTONE185C',
+      });
+
+      expect(docData.join('\n')).toContain('/DA (0 1 0.78 0.09 k)');
+      expect(document.page.content.buffer).toEqual(content);
+      expect(document.page.colorSpaces).not.toHaveProperty(spotColor.id);
+
+      document.fillColor('PANTONE185C').strokeColor('PANTONE185C');
+
+      expect(document.page.colorSpaces[spotColor.id]).toBe(spotColor.ref);
+      const drawing = Buffer.concat(document.page.content.buffer).toString();
+      expect(drawing).toContain('/CS0 cs\n1 scn');
+      expect(drawing).toContain('/CS0 CS\n1 SCN');
+      expect(spotColor.values).toEqual([0, 100, 78, 9]);
+    });
+
     test('does not change page drawing color or existing form resources', () => {
       document.fillColor('blue').initForm();
       document.formText('name', 10, 100, 100, 30);
