@@ -35,6 +35,12 @@ Universal Accessibility) document (which is an extension of Tagged PDF):
    contrast or position on the page).
  * No flickering or flashing content.
 
+**TypeScript:** PDFKit accepts `subset: 'PDF/UA'` at runtime. If your installed
+[`@types/pdfkit` declaration](https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/pdfkit/index.d.ts)
+only lists PDF/A values, TypeScript may reject the option even though PDFKit supports it.
+The option adds the PDF/UA-1 identifier. Follow the rest of the checklist to make the
+content accessible.
+
 ## Marked Content
 
 Marked content sequences are foundational to creating accessible PDFs.
