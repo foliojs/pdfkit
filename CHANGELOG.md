@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Fix gradients whose stops are added out of position order writing a `/Bounds` array that does not increase. Stops are now sorted by position
+- Add a `textColor` option to `textAnnotation()` to set the text's default appearance independently of the `color` background. Fixes #1127
 - Prevent PDF syntax injection through the PostScript name of an untrusted font. PDFKit now escapes the name when writing `/BaseFont` and `/FontName` for both subset and fully embedded fonts
 - Fix text in an embedded font whose units per em are not 1000, such as Roboto or DejaVu Sans, running past its measured width after a character the font lacks. The `.notdef` glyph such a character is drawn with had its width in `/W` written in font units instead of thousandths of an em, so in Roboto it took 908 instead of 443.36, and at 24 points the text after it moved 11 points to the right, past the margin of right-aligned text. ISO 32000-1, 9.7.4.3 requires the widths of a CIDFont to be consistent with its font program. It is now scaled like every other width
 - Fix justified text with a negative `wordSpacing` running past the width. A line the negative spacing made room for now has its gaps shrunk to fit. Fixes #1458
