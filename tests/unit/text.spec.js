@@ -17,6 +17,21 @@ describe('Text', () => {
       ['Jane Walker', 59.807, {}, ['Jane Walker']],
       ['Jane Walker', 60, { wordSpacing: 0, align: 'center' }, ['Jane Walker']],
       ['Jane Walker', 59.7, {}, ['Jane', 'Walker']],
+      ['Jane Walker', 42, { lineBreak: false }, ['Jane Walker']],
+      ['JaneWalker', 42, { lineBreak: false }, ['JaneWalker']],
+      ['Jane Walker', 42, { lineBreak: false, ellipsis: true }, ['Jane...']],
+      [
+        'Jane Walker',
+        42,
+        { lineBreak: false, ellipsis: true, indent: 20 },
+        ['...'],
+      ],
+      [
+        'Jane Walker',
+        60,
+        { lineBreak: false, ellipsis: true },
+        ['Jane Walker'],
+      ],
       [
         'Jane Walker',
         59.807,
@@ -467,6 +482,15 @@ Q
       document.text('a design-system', { width, lineBreak: 'whitespace' });
 
       expect(lines).toEqual(['a ', 'design-system']);
+    });
+
+    test('a continued segment can turn line wrapping back on', () => {
+      document.font('Helvetica', 11);
+      document.text('A ', { width: 42, lineBreak: false, continued: true });
+      document.text('JaneWalker', { lineBreak: true });
+      expect(
+        parseTextStreams(collectPdf(document)).map((line) => line.text),
+      ).toEqual(['A ', 'Jane', 'Walker']);
     });
 
     test('a continued segment can switch to lineBreak whitespace', () => {
