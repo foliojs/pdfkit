@@ -4916,7 +4916,7 @@ __metadata:
     linebreak: "npm:^2.0.0"
     markdown-it: "npm:^15.0.3"
     pdfjs-dist: "npm:^5.7.284"
-    png-js: "npm:^3.0.0"
+    png-js: "https://github.com/foliojs/png.js.git#commit=4988fd1e6c1262b3d38a68dcbe9a520abc2851dc"
     prettier: "npm:3.10.0"
     pug: "npm:^3.0.4"
     rollup: "npm:^4.68.2"
@@ -4981,12 +4981,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"png-js@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "png-js@npm:3.0.0"
+"png-js@https://github.com/foliojs/png.js.git#commit=4988fd1e6c1262b3d38a68dcbe9a520abc2851dc":
+  version: 3.1.0
+  resolution: "png-js@https://github.com/foliojs/png.js.git#commit=4988fd1e6c1262b3d38a68dcbe9a520abc2851dc"
   dependencies:
     fflate: "npm:^0.8.3"
-  checksum: 10c0/b524df90a94da2e0895f985131a48526ab79ca09acbb7c16b5f09d4e1c7671f9c745a9b971bcbc9a2b76d592387b5a3212008204493ca408a7952a673f7e64f9
+  checksum: 10c0/82f8d290f30bcdc23112a08b59f01d69990aee5e361511b0ae804a0f2ad4019bd7ee26ecd59c3f1ae3e1879837841b385dfaf12b1a223537773288a7ca4e891b
   languageName: node
   linkType: hard
 
