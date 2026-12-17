@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix transparency masks for indexed PNGs with packed palette indices (#1638).
+
 - Honor `lineBreak: false` when a `width` is set. An `ellipsis` can now truncate a single line without a `height` (#1439)
 - Fix gradients whose stops are added out of position order writing a `/Bounds` array that does not increase. Stops are now sorted by position
 - Add a `textColor` option to `textAnnotation()` to set the text's default appearance independently of the `color` background. Fixes #1127

@@ -55,7 +55,7 @@
     "fflate": "^0.8.3",
     "fontkit": "^3.0.0",
     "linebreak": "^2.0.0",
-    "png-js": "^3.0.0"
+    "png-js": "https://github.com/foliojs/png.js.git#commit=4988fd1e6c1262b3d38a68dcbe9a520abc2851dc"
   },
   "scripts": {
     "prepublishOnly": "npm run build",
