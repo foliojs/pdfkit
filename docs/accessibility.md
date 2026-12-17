@@ -16,6 +16,9 @@ Universal Accessibility) document (which is an extension of Tagged PDF):
    details).
  * Pass the option `subset: 'PDF/UA'` when creating your `PDFDocument` (if you wish the PDF to
    be identified as PDF/UA-1).
+   PDFKit accepts this value at runtime. If your version of `@types/pdfkit` does not yet
+   include it in `PDFKit.Mixins.PDFSubsets`, use
+   `subset: 'PDF/UA' as PDFKit.Mixins.PDFSubsets` in TypeScript until the declaration is updated.
  * Pass the option `tagged: true` when creating your `PDFDocument` (technically, this sets the
    `Marked` property in the `Markings` dictionary to `true` in the PDF).
  * Provide a `Title` in the `info` option, and pass `displayTitle: true` when creating your
