@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix the text that follows a text in columns being drawn over them. `doc.y` was left at the end of the last column, and it is now left below the tallest one, unless the text is `continued`. `boundsOfString()` with `columns` returns the height of the tallest column as well. Without a `height`, a text that reaches a second column leaves `doc.y` at the bottom of the page, so what follows starts on the next page. That includes a text with columns: one that starts where no line fits used to draw its first line in the second column, into the bottom margin. Fixes #266
 - Honor `lineBreak: false` when a `width` is set. An `ellipsis` can now truncate a single line without a `height` (#1439)
 - Fix gradients whose stops are added out of position order writing a `/Bounds` array that does not increase. Stops are now sorted by position
 - Add a `textColor` option to `textAnnotation()` to set the text's default appearance independently of the `color` background. Fixes #1127
