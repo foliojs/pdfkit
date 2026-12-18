@@ -12,6 +12,13 @@ describe('Text', () => {
     });
   });
 
+  test.each([2, -2])(
+    'empty text has zero width with character spacing %s',
+    (characterSpacing) => {
+      expect(document.widthOfString('', { characterSpacing })).toBe(0);
+    },
+  );
+
   describe('text', () => {
     test.each([
       ['Jane Walker', 59.807, {}, ['Jane Walker']],
