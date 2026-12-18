@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix text that follows a text in columns being drawn over the columns. It now starts below the tallest column, or on the next page when the columns reach the bottom of the page. Fixes #266
 - Honor `lineBreak: false` when a `width` is set. An `ellipsis` can now truncate a single line without a `height` (#1439)
 - Fix gradients whose stops are added out of position order writing a `/Bounds` array that does not increase. Stops are now sorted by position
 - Add a `textColor` option to `textAnnotation()` to set the text's default appearance independently of the `color` background. Fixes #1127
