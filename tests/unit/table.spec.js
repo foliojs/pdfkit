@@ -50,6 +50,18 @@ describe('table', () => {
     expect(lines.map((line) => line.text)).toEqual(['aaa', 'bbb']);
   });
 
+  test('a cell destination stays on the first line of wrapped text', () => {
+    const document = new PDFDocument();
+    const add = vi.spyOn(document, 'addNamedDestination');
+    document.table({
+      columnStyles: [24],
+      defaultStyle: { padding: 0, border: 0 },
+      data: [[{ text: 'aaa bbb', textOptions: { destination: 'cell' } }]],
+    });
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledWith('cell', 'XYZ', 72, 72, null);
+  });
+
   describe('font resolution across style levels', () => {
     const REGULAR = 'tests/fonts/Roboto-Regular.ttf';
     const MEDIUM = 'tests/fonts/Roboto-Medium.ttf';
