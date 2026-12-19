@@ -150,6 +150,10 @@ However `boundsOfString` factors in text rotations and multi-line wrapped text,
 effectively producing the bounding box of the text, `{x: number, y: number, width: number, height: number}`.
 If `x` and `y` are not defined they will default to use `this.x` and `this.y`.
 
+Measuring never adds a page and leaves `doc.x` and `doc.y` where they were.
+When the text runs past the bottom of the page, `boundsOfString` measures it as if the page went on:
+the text fills the columns of the page and the last one continues below it.
+
 ## Lists
 
 The `list` method creates a bulleted list. It accepts as arguments an array of strings,
