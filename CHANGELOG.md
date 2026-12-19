@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix text in an embedded font being copied as another character that the font draws with the same glyph. A ToUnicode CMap maps each character code to one text (ISO 32000-1, 9.10.3), and the code was the glyph id, so all characters drawn with one glyph were copied as whichever of them the document drew first. In Roboto, the Greek capital delta and U+2206 INCREMENT share a glyph, so in a document that drew an increment sign first, every delta was copied as U+2206. Such a glyph now gets another code for each character it is drawn for
 - Fix text that follows a text in columns being drawn over the columns. It now starts below the tallest column, or on the next page when the columns reach the bottom of the page. Fixes #266
 - Fix `widthOfString('')` returning the negative of the character spacing. Empty text now measures zero with either positive or negative spacing.
 - Honor `lineBreak: false` when a `width` is set. An `ellipsis` can now truncate a single line without a `height` (#1439)
