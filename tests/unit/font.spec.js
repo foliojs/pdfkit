@@ -1,11 +1,13 @@
 import { vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { create } from 'fontkit';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import PDFDocument from '../../lib/document';
 import PDFFontFactory from '../../lib/font_factory';
 import StandardFont from '../../lib/font/standard';
 import { STANDARD_FONT_NAMES } from '../../lib/font/standard_fonts';
 import { logData, collectPdf, missingObjects, renderPdf } from './helpers';
+import { standardFontDataUrl } from '../visual/pdf2png';
 
 describe('PDFFontFactory', () => {
   test.each(STANDARD_FONT_NAMES)('opens generated metrics for %s', (name) => {
@@ -375,6 +377,76 @@ describe('EmbeddedFont', () => {
       expect(text).toContain('<00660069>');
       expect(text).toContain('<0066006c>');
       expect(text).not.toMatch(/<[0-9a-f]+\s+[0-9a-f]+>/i);
+    });
+
+    test('maps one glyph drawn for different texts to each text', () => {
+      const doc = new PDFDocument({ compress: false });
+      const font = PDFFontFactory.open(
+        doc,
+        'tests/fonts/Roboto-Regular.ttf',
+        undefined,
+        'F1099',
+      );
+
+      // Roboto draws the Greek capital delta and the increment sign with one glyph
+      const [[delta]] = font.encode('\u0394');
+      const [[increment]] = font.encode('\u2206');
+      const [[deltaAgain]] = font.encode('\u0394');
+      const [[incrementAgain]] = font.encode('\u2206');
+
+      expect(increment).not.toBe(delta);
+      expect(deltaAgain).toBe(delta);
+      expect(incrementAgain).toBe(increment);
+      const glyphs = font.subset.glyphs;
+      expect(glyphs[parseInt(increment, 16)]).toBe(glyphs[parseInt(delta, 16)]);
+
+      const docData = logData(doc);
+      font.toUnicodeCmap();
+      const text = docData.map((d) => d.toString('utf8')).join('');
+      const [, entries] = text.match(/<0000> <[0-9a-f]+> \[(.*)\]/);
+      const unicode = entries.split(' ');
+
+      expect(unicode[parseInt(delta, 16)]).toBe('<0394>');
+      expect(unicode[parseInt(increment, 16)]).toBe('<2206>');
+    });
+
+    test('keeps the text of a CFF glyph drawn for different texts', async () => {
+      const doc = new PDFDocument();
+      doc.font('tests/fonts/Montserrat-Bold.otf');
+
+      // Montserrat draws superscript two and a superscript "2" with one glyph
+      doc.text('\u00b2');
+      doc.text('2', { features: ['sups'] });
+
+      const pdf = await getDocument({
+        data: new Uint8Array(await renderPdf(doc)),
+        standardFontDataUrl,
+        useSystemFonts: false,
+      }).promise;
+      const { items } = await (await pdf.getPage(1)).getTextContent();
+      await pdf.destroy();
+
+      expect(items.map((item) => item.str).filter(Boolean)).toEqual([
+        '\u00b2',
+        '2',
+      ]);
+    });
+
+    test('draws every character the font lacks with .notdef', () => {
+      const doc = new PDFDocument({ compress: false });
+      const font = PDFFontFactory.open(
+        doc,
+        'tests/fonts/Roboto-Regular.ttf',
+        undefined,
+        'F1099',
+      );
+
+      // Roboto has neither Hebrew nor Thai letters
+      const [[shin]] = font.encode('\u05e9');
+      const [[koKai]] = font.encode('\u0e01');
+
+      expect(shin).toBe('0000');
+      expect(koKai).toBe('0000');
     });
   });
 });
