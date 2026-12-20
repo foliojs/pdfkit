@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Fix the outline missing a required `/Count`. The outline dictionary had none when an item was expanded, and a collapsed item with children had none at all. ISO 32000-1, Tables 152 and 153 require the outline dictionary to count the visible items once any item is open, and an item with children to count its visible descendants, as a negative number while it is closed
+- Fix missing outline `/Count` entries
 - Fix text that follows a text in columns being drawn over the columns. It now starts below the tallest column, or on the next page when the columns reach the bottom of the page. Fixes #266
 - Fix `widthOfString('')` returning the negative of the character spacing. Empty text now measures zero with either positive or negative spacing.
 - Honor `lineBreak: false` when a `width` is set. An `ellipsis` can now truncate a single line without a `height` (#1439)

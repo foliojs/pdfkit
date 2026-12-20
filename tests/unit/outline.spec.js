@@ -225,5 +225,18 @@ describe('PDFOutline', () => {
       expect(closed.outlineData.Count).toBe(-1);
       expect(doc.outline.outlineData.Count).toBeUndefined();
     });
+
+    test('writes no Count to the outline dictionary when the open item is hidden', () => {
+      const doc = new PDFDocument();
+
+      const closed = doc.outline.addItem('Closed');
+      const open = closed.addItem('Open', { expanded: true });
+      open.addItem('Hidden child');
+      doc.end();
+
+      expect(closed.outlineData.Count).toBe(-2);
+      expect(open.outlineData.Count).toBe(1);
+      expect(doc.outline.outlineData.Count).toBeUndefined();
+    });
   });
 });
