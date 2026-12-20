@@ -12,6 +12,13 @@ describe('Text', () => {
     });
   });
 
+  test.each([2, -2])(
+    'empty text has zero width with character spacing %s',
+    (characterSpacing) => {
+      expect(document.widthOfString('', { characterSpacing })).toBe(0);
+    },
+  );
+
   describe('text', () => {
     test.each([
       ['Jane Walker', 59.807, {}, ['Jane Walker']],
@@ -170,9 +177,25 @@ describe('Text', () => {
       expect(docData).toContainText({ text: 'a\tb\rc' });
     });
 
-    test('with destination', () => {
-      // just check that there is no exception
-      document.text('simple text', { destination: 'anchor' });
+    test('a destination stays on the first line when text wraps to another page', () => {
+      const firstPage = document.page;
+      const options = { width: 50, destination: 'section' };
+      document.text('First Second', 72, 700, options);
+
+      expect(document.page).not.toBe(firstPage);
+      expect(collectPdf(document)).toContain(
+        `(section) [${firstPage.dictionary} /XYZ 72 92 null]`,
+      );
+      expect(options.destination).toBe('section');
+    });
+
+    test('continued text does not move the destination of the first fragment', () => {
+      document.text('First ', { destination: 'section', continued: true });
+      document.text('Second');
+
+      expect(collectPdf(document)).toContain(
+        `(section) [${document.page.dictionary} /XYZ 72 720 null]`,
+      );
     });
 
     test('with content ending after page right margin', () => {
@@ -541,6 +564,91 @@ Q
         parseTextStreams(collectPdf(document)).map((line) => line.text),
       ).toEqual(['Here is some longer', 'text ', 'continued']);
     });
+  });
+
+  describe('text after columns - #266', () => {
+    const lines = (count) =>
+      Array.from({ length: count }, (_, i) => `line ${i + 1}`).join('\n');
+    let lh;
+    let top;
+    // four lines fit in each column
+    let twoColumns;
+
+    beforeEach(() => {
+      lh = document.currentLineHeight(true);
+      top = document.y;
+      twoColumns = { width: 300, columns: 2, height: 4 * lh };
+    });
+
+    test('starts below the tallest column', () => {
+      // four lines in the first column and two in the second
+      document.text(lines(6), twoColumns);
+
+      expect(document.y).toBeCloseTo(top + 4 * lh);
+      expect(document.x).toBe(document.page.margins.left);
+    });
+
+    test('starts where the text ends when it stays in the first column', () => {
+      document.text(lines(3), twoColumns);
+
+      expect(document.y).toBeCloseTo(top + 3 * lh);
+    });
+
+    test('starts below the last column when every column is full', () => {
+      document.text(lines(10), twoColumns);
+
+      expect(document.y).toBeCloseTo(top + 4 * lh);
+    });
+
+    test('boundsOfString measures the tallest column', () => {
+      const { height } = document.boundsOfString(lines(6), twoColumns);
+
+      expect(height).toBeCloseTo(4 * lh);
+    });
+
+    test('stays in the last column while the text is continued', () => {
+      document.text(lines(6), { ...twoColumns, continued: true });
+      // on the second line of the second column
+      expect(document.y).toBeCloseTo(top + lh);
+
+      document.text(' and the end');
+      expect(document.y).toBeCloseTo(top + 4 * lh);
+    });
+
+    test('ignores the columns left on the previous page', () => {
+      // two lines fit in each column of the first page
+      document.y = document.page.maxY() - 2 * lh;
+      document.text(lines(5), { width: 300, columns: 2 });
+
+      expect(document.y).toBeCloseTo(document.page.margins.top + lh);
+    });
+
+    test('goes to the next page when the first column ends the page', () => {
+      const first = document.page;
+      // three lines fit in each column
+      document.y = first.maxY() - 3 * lh;
+      document.text(lines(5), { width: 300, columns: 2 });
+      expect(document.page).toBe(first);
+      expect(document.y).toBeCloseTo(first.maxY());
+
+      document.text('next', { width: 300, columns: 2 });
+      expect(document.page).not.toBe(first);
+      expect(document.x).toBe(document.page.margins.left);
+      expect(document.y).toBeCloseTo(document.page.margins.top + lh);
+    });
+
+    test.each([2, 3])(
+      'a text with %i columns that starts at the end of the page goes to the next page',
+      (columns) => {
+        const first = document.page;
+        document.y = first.maxY() - lh / 2;
+        document.text('text', { width: 300, columns });
+
+        expect(document.page).not.toBe(first);
+        expect(document.x).toBe(document.page.margins.left);
+        expect(document.y).toBeCloseTo(document.page.margins.top + lh);
+      },
+    );
   });
 
   describe('heightOfString', () => {
