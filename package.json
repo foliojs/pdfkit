@@ -55,7 +55,7 @@
     "fflate": "^0.8.3",
     "fontkit": "^3.0.0",
     "linebreak": "^2.0.0",
-    "png-js": "^3.0.0"
+    "png-js": "^3.2.0"
   },
   "scripts": {
     "prepublishOnly": "npm run build",
