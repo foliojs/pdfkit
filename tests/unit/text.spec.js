@@ -177,9 +177,25 @@ describe('Text', () => {
       expect(docData).toContainText({ text: 'a\tb\rc' });
     });
 
-    test('with destination', () => {
-      // just check that there is no exception
-      document.text('simple text', { destination: 'anchor' });
+    test('a destination stays on the first line when text wraps to another page', () => {
+      const firstPage = document.page;
+      const options = { width: 50, destination: 'section' };
+      document.text('First Second', 72, 700, options);
+
+      expect(document.page).not.toBe(firstPage);
+      expect(collectPdf(document)).toContain(
+        `(section) [${firstPage.dictionary} /XYZ 72 92 null]`,
+      );
+      expect(options.destination).toBe('section');
+    });
+
+    test('continued text does not move the destination of the first fragment', () => {
+      document.text('First ', { destination: 'section', continued: true });
+      document.text('Second');
+
+      expect(collectPdf(document)).toContain(
+        `(section) [${document.page.dictionary} /XYZ 72 720 null]`,
+      );
     });
 
     test('with content ending after page right margin', () => {

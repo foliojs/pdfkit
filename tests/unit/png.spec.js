@@ -3,9 +3,29 @@ import PDFDocument from '../../lib/document';
 import PDFReference from '../../lib/reference';
 import PNGImage from '../../lib/image/png';
 import fs from 'fs';
+import { inflateSync } from 'node:zlib';
+import sharp from 'sharp';
 
 describe('PNGImage', () => {
   let document;
+
+  test.each([
+    'pallete-transparent-white-1bit.png',
+    'pngsuite-palette-transparent-white.png',
+    'issue-414-interlaced.png',
+  ])('embeds the alpha value of each pixel of %s', async (filename) => {
+    const data = fs.readFileSync(`tests/images/${filename}`);
+    const expected = await sharp(data)
+      .ensureAlpha()
+      .extractChannel(3)
+      .raw()
+      .toBuffer();
+    const image = new PNGImage(data, 'I1');
+
+    image.embed(new PDFDocument());
+
+    expect(inflateSync(image.alphaChannel)).toEqual(expected);
+  });
 
   const createImage = (fileName) => {
     const img = new PNGImage(fs.readFileSync(fileName), 'I1');
@@ -88,7 +108,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
+      Mask: [65535, 65535, 65535, 65535, 65535, 65535],
       DecodeParms: expect.any(PDFReference),
     });
 
@@ -331,7 +351,7 @@ describe('PNGImage', () => {
     });
   });
 
-  test('Grayscale black transparent', () => {
+  test('Grayscale transparent sample 15 (4-bit)', () => {
     // ImageWidth = 32
     // ImageHeight = 32
     // BitDepth = 4
@@ -355,7 +375,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [0, 0],
+      Mask: [15, 15],
       DecodeParms: expect.any(PDFReference),
     });
 
@@ -391,7 +411,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [255, 255],
+      Mask: [65535, 65535],
       DecodeParms: expect.any(PDFReference),
     });
 
