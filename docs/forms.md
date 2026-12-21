@@ -180,8 +180,10 @@ doc.formPushButton('btn1', 10, 200, 100, 30, opts);
 
 These options are accepted by `formRadioButton`:
 
-- `toggleToOffButton` [_boolean_] - Allows a selected radio button to be toggled
-  off by clicking it again.
+- `toggleToOffButton` [_boolean_] - Keeps a selected radio button selected when
+  it is clicked again, so it cannot be toggled off. This sets the
+  `NoToggleToOff` field flag. Without it, viewers that honor the flag turn the
+  selected button off when it is clicked again, leaving none selected.
 
 #### Checkbox Field Options
 

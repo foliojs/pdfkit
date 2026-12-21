@@ -12,11 +12,33 @@ describe('Text', () => {
     });
   });
 
+  test.each([2, -2])(
+    'empty text has zero width with character spacing %s',
+    (characterSpacing) => {
+      expect(document.widthOfString('', { characterSpacing })).toBe(0);
+    },
+  );
+
   describe('text', () => {
     test.each([
       ['Jane Walker', 59.807, {}, ['Jane Walker']],
       ['Jane Walker', 60, { wordSpacing: 0, align: 'center' }, ['Jane Walker']],
       ['Jane Walker', 59.7, {}, ['Jane', 'Walker']],
+      ['Jane Walker', 42, { lineBreak: false }, ['Jane Walker']],
+      ['JaneWalker', 42, { lineBreak: false }, ['JaneWalker']],
+      ['Jane Walker', 42, { lineBreak: false, ellipsis: true }, ['Jane...']],
+      [
+        'Jane Walker',
+        42,
+        { lineBreak: false, ellipsis: true, indent: 20 },
+        ['...'],
+      ],
+      [
+        'Jane Walker',
+        60,
+        { lineBreak: false, ellipsis: true },
+        ['Jane Walker'],
+      ],
       [
         'Jane Walker',
         59.807,
@@ -24,7 +46,8 @@ describe('Text', () => {
         ['Jane Walker'],
       ],
       ['Jane Smith', 54.7, {}, ['Jane', 'Smith']],
-      ['Jane Walker', 60, { align: 'justify' }, ['Jane', 'Walker']],
+      ['Jane Walker', 60, { align: 'justify' }, ['Jane Walker']],
+      ['Jane Walker', 59.7, { align: 'justify' }, ['Jane', 'Walker']],
       ['Jane Walker', 60, { wordSpacing: 1 }, ['Jane', 'Walker']],
     ])('wraps %s at %s pt with %j', (text, width, options, expected) => {
       document.font('Helvetica', 11).text(text, { width, ...options });
@@ -128,6 +151,23 @@ describe('Text', () => {
       );
     });
 
+    test('justified with negative wordSpacing squeezes a line into the width - #1458', () => {
+      const docData = logData(document);
+
+      // three words only fit on the first line because of the negative spacing
+      document.text('aaaa aaaa aaaa aaaa', 50, 50, {
+        width: 85,
+        align: 'justify',
+        wordSpacing: -2,
+      });
+      document.end();
+
+      // gaps of (85 - 80.064) / 2 = 2.468, which is about 205.67 units at 12pt
+      expect(docData.join('\n')).toContain(
+        '[<61616161> -205.666667 <61616161> -205.666667 <61616161> -205.666667] TJ',
+      );
+    });
+
     test('with a tab or carriage return keeps the following characters', () => {
       const docData = logData(document);
 
@@ -137,9 +177,25 @@ describe('Text', () => {
       expect(docData).toContainText({ text: 'a\tb\rc' });
     });
 
-    test('with destination', () => {
-      // just check that there is no exception
-      document.text('simple text', { destination: 'anchor' });
+    test('a destination stays on the first line when text wraps to another page', () => {
+      const firstPage = document.page;
+      const options = { width: 50, destination: 'section' };
+      document.text('First Second', 72, 700, options);
+
+      expect(document.page).not.toBe(firstPage);
+      expect(collectPdf(document)).toContain(
+        `(section) [${firstPage.dictionary} /XYZ 72 92 null]`,
+      );
+      expect(options.destination).toBe('section');
+    });
+
+    test('continued text does not move the destination of the first fragment', () => {
+      document.text('First ', { destination: 'section', continued: true });
+      document.text('Second');
+
+      expect(collectPdf(document)).toContain(
+        `(section) [${document.page.dictionary} /XYZ 72 720 null]`,
+      );
     });
 
     test('with content ending after page right margin', () => {
@@ -451,6 +507,15 @@ Q
       expect(lines).toEqual(['a ', 'design-system']);
     });
 
+    test('a continued segment can turn line wrapping back on', () => {
+      document.font('Helvetica', 11);
+      document.text('A ', { width: 42, lineBreak: false, continued: true });
+      document.text('JaneWalker', { lineBreak: true });
+      expect(
+        parseTextStreams(collectPdf(document)).map((line) => line.text),
+      ).toEqual(['A ', 'Jane', 'Walker']);
+    });
+
     test('a continued segment can switch to lineBreak whitespace', () => {
       const lines = [];
       const line = document._line;
@@ -499,6 +564,91 @@ Q
         parseTextStreams(collectPdf(document)).map((line) => line.text),
       ).toEqual(['Here is some longer', 'text ', 'continued']);
     });
+  });
+
+  describe('text after columns - #266', () => {
+    const lines = (count) =>
+      Array.from({ length: count }, (_, i) => `line ${i + 1}`).join('\n');
+    let lh;
+    let top;
+    // four lines fit in each column
+    let twoColumns;
+
+    beforeEach(() => {
+      lh = document.currentLineHeight(true);
+      top = document.y;
+      twoColumns = { width: 300, columns: 2, height: 4 * lh };
+    });
+
+    test('starts below the tallest column', () => {
+      // four lines in the first column and two in the second
+      document.text(lines(6), twoColumns);
+
+      expect(document.y).toBeCloseTo(top + 4 * lh);
+      expect(document.x).toBe(document.page.margins.left);
+    });
+
+    test('starts where the text ends when it stays in the first column', () => {
+      document.text(lines(3), twoColumns);
+
+      expect(document.y).toBeCloseTo(top + 3 * lh);
+    });
+
+    test('starts below the last column when every column is full', () => {
+      document.text(lines(10), twoColumns);
+
+      expect(document.y).toBeCloseTo(top + 4 * lh);
+    });
+
+    test('boundsOfString measures the tallest column', () => {
+      const { height } = document.boundsOfString(lines(6), twoColumns);
+
+      expect(height).toBeCloseTo(4 * lh);
+    });
+
+    test('stays in the last column while the text is continued', () => {
+      document.text(lines(6), { ...twoColumns, continued: true });
+      // on the second line of the second column
+      expect(document.y).toBeCloseTo(top + lh);
+
+      document.text(' and the end');
+      expect(document.y).toBeCloseTo(top + 4 * lh);
+    });
+
+    test('ignores the columns left on the previous page', () => {
+      // two lines fit in each column of the first page
+      document.y = document.page.maxY() - 2 * lh;
+      document.text(lines(5), { width: 300, columns: 2 });
+
+      expect(document.y).toBeCloseTo(document.page.margins.top + lh);
+    });
+
+    test('goes to the next page when the first column ends the page', () => {
+      const first = document.page;
+      // three lines fit in each column
+      document.y = first.maxY() - 3 * lh;
+      document.text(lines(5), { width: 300, columns: 2 });
+      expect(document.page).toBe(first);
+      expect(document.y).toBeCloseTo(first.maxY());
+
+      document.text('next', { width: 300, columns: 2 });
+      expect(document.page).not.toBe(first);
+      expect(document.x).toBe(document.page.margins.left);
+      expect(document.y).toBeCloseTo(document.page.margins.top + lh);
+    });
+
+    test.each([2, 3])(
+      'a text with %i columns that starts at the end of the page goes to the next page',
+      (columns) => {
+        const first = document.page;
+        document.y = first.maxY() - lh / 2;
+        document.text('text', { width: 300, columns });
+
+        expect(document.page).not.toBe(first);
+        expect(document.x).toBe(document.page.margins.left);
+        expect(document.y).toBeCloseTo(document.page.margins.top + lh);
+      },
+    );
   });
 
   describe('heightOfString', () => {
@@ -853,4 +1003,42 @@ describe('width of drawn lines - #1174', () => {
     expect(doc._drawnWidth('   ', 0, {})).toBe(0);
     expect(doc._drawnWidth('   ', 5, {})).toBe(0);
   });
+});
+
+describe('Symbol and ZapfDingbats vertical metrics - #333', () => {
+  test.each([
+    ['Symbol', 1010, -293],
+    ['ZapfDingbats', 820, -143],
+  ])(
+    '%s uses FontBBox ascent/descent for baseline placement and lineHeight',
+    (fontName, ascender, descender) => {
+      const doc = new PDFDocument({ compress: false });
+      const tmYs = [];
+      const addContent = doc.addContent;
+      doc.addContent = function (data) {
+        const match = /^1 0 0 1 [\d.-]+ ([\d.-]+) Tm$/.exec(data);
+        if (match) tmYs.push(Number(match[1]));
+        return addContent.call(this, data);
+      };
+
+      const moveTo = vi.spyOn(doc, 'moveTo');
+      doc.font(fontName).fontSize(30);
+
+      const expectedLineHeight = ((ascender - descender) / 1000) * 30;
+      expect(doc.currentLineHeight()).toBeCloseTo(expectedLineHeight, 5);
+      expect(doc.currentLineHeight(true)).toBeCloseTo(expectedLineHeight, 5);
+
+      doc.text('\u0068', 50, 100, { lineBreak: false, underline: true });
+      doc.end();
+
+      const expectedAscent = (ascender / 1000) * 30;
+      expect(tmYs).toHaveLength(1);
+      expect(tmYs[0]).toBeCloseTo(doc.page.height - (100 + expectedAscent), 5);
+      // lineWidth at fontSize 30 is floor(30 / 10) = 3
+      expect(moveTo.mock.calls.at(-1)[1]).toBeCloseTo(
+        100 + expectedLineHeight - 3,
+        5,
+      );
+    },
+  );
 });

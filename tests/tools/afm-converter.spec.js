@@ -219,7 +219,13 @@ describe('AFM JavaScript converters', () => {
         capHeight: font.capHeight,
       });
       expect(font.glyphWidths).toEqual(expectedGlyphWidths);
-      expect(font.kernPairs).toEqual(expectedKernPairs);
+      const kernPairs = {};
+      for (const [left, rights] of font.kernPairsByLeft) {
+        for (const [right, amount] of rights) {
+          kernPairs[`${left}\0${right}`] = amount;
+        }
+      }
+      expect(kernPairs).toEqual(expectedKernPairs);
       expect(
         Object.keys(font.glyphWidths).every((name) =>
           reachableGlyphs.has(name),
@@ -235,15 +241,15 @@ describe('AFM JavaScript converters', () => {
 
     expect(courier.kernPairs).toEqual([]);
     expect(symbol).toMatchObject({
-      ascender: 0,
-      descender: 0,
+      ascender: 1010,
+      descender: -293,
       xHeight: 0,
       capHeight: 0,
       kernPairs: [],
     });
     expect(zapfDingbats).toMatchObject({
-      ascender: 0,
-      descender: 0,
+      ascender: 820,
+      descender: -143,
       xHeight: 0,
       capHeight: 0,
       glyphNames: expect.stringMatching(/^space a1 a2 /),

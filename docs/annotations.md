@@ -26,6 +26,10 @@ A custom icon can be set using option `Name` property. Possible values are:
 `'Comment'`, `'Key'`, `'Note'`, `'Help'`, `'NewParagraph'`, `'Paragraph'`
 and `'Insert'`.
 
+The `highlight`, `underline`, `strike`, `lineAnnotation`, `rectAnnotation`
+and `ellipseAnnotation` methods take a `Contents` option, the text that
+viewers show in the pop-up note of the annotation.
+
 If you are adding an annotation to a piece of text, such as a link or
 underline, you will need to know the width and height of the text in order to
 create the required rectangle for the annotation. There are two methods that
@@ -102,3 +106,17 @@ links, underlines, and strikes.  Here's an example showing two of them:
 The output is as you'd expect:
 
 ![1]()
+
+## Text annotation colors
+
+For `textAnnotation`, `color` sets the background, not the text. Use
+`textColor` to set the text color independently. It accepts a named CSS color,
+a hex color, an RGB array (0–255), or a CMYK array (0–100). A named spot color
+uses its CMYK alternate. Omitting `textColor` keeps the viewer's default text
+appearance; this option does not select a font or font size.
+
+    // Red annotation text on a white background.
+    doc.textAnnotation(50, 50, 200, 40, 'Read this note', {
+      textColor: 'red',
+      color: 'white'
+    });

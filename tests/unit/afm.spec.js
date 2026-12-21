@@ -122,11 +122,11 @@ const expectedFonts = [
   {
     data: Symbol,
     bbox: [-180, -293, 1090, 1010],
-    ascender: 0,
-    descender: 0,
+    ascender: 1010,
+    descender: -293,
     xHeight: 0,
     capHeight: 0,
-    lineGap: 1303,
+    lineGap: 0,
     glyphCount: 189,
     spaceWidth: 250,
     kernPairCount: 0,
@@ -187,11 +187,11 @@ const expectedFonts = [
   {
     data: ZapfDingbats,
     bbox: [-1, -143, 981, 820],
-    ascender: 0,
-    descender: 0,
+    ascender: 820,
+    descender: -143,
     xHeight: 0,
     capHeight: 0,
-    lineGap: 963,
+    lineGap: 0,
     glyphCount: 202,
     spaceWidth: 278,
     kernPairCount: 0,
@@ -214,7 +214,11 @@ describe('AFMFont', () => {
       expect(font.lineGap).toBe(expected.lineGap);
       expect(Object.keys(font.glyphWidths)).toHaveLength(expected.glyphCount);
       expect(font.widthOfGlyph('space')).toBe(expected.spaceWidth);
-      expect(Object.keys(font.kernPairs)).toHaveLength(expected.kernPairCount);
+      const kernPairCount = [...font.kernPairsByLeft.values()].reduce(
+        (count, rights) => count + rights.size,
+        0,
+      );
+      expect(kernPairCount).toBe(expected.kernPairCount);
       expect(font.getKernPair('A', 'V')).toBe(expected.avKern);
     },
   );
@@ -300,5 +304,24 @@ describe('AFMFont', () => {
 
     font.bbox[0] = 0;
     expect(JSON.stringify(Helvetica)).toBe(originalData);
+  });
+
+  test('falls back ascender and descender to bbox extents only when omitted', () => {
+    const base = {
+      name: 'Custom',
+      bbox: [-10, -200, 900, 800],
+      glyphNames: 'space',
+      glyphWidths: [250],
+      kernPairs: [],
+    };
+    const omitted = new AFMFont(base);
+    expect(omitted.ascender).toBe(800);
+    expect(omitted.descender).toBe(-200);
+    expect(omitted.lineGap).toBe(0);
+
+    const explicitZero = new AFMFont({ ...base, ascender: 0, descender: 0 });
+    expect(explicitZero.ascender).toBe(0);
+    expect(explicitZero.descender).toBe(0);
+    expect(explicitZero.lineGap).toBe(1000);
   });
 });

@@ -111,4 +111,146 @@ f\n`,
 >>`,
     ]);
   });
+
+  test('Tiling pattern used again on a new page', () => {
+    const docData = logData(document);
+    const pattern = document.pattern(
+      [1, 1, 4, 4],
+      3,
+      3,
+      '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
+    );
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']);
+    document.addPage();
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']).end();
+
+    // the resources of the second page
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/ColorSpace <<
+/CsPDeviceCMYK 15 0 R
+/CsPDeviceRGB 16 0 R
+>>
+/Pattern <<
+/P1 11 0 R
+>>
+>>`,
+    ]);
+  });
+
+  test('Tiling pattern used again on a page of another height', () => {
+    const docData = logData(document);
+    const pattern = document.pattern(
+      [1, 1, 4, 4],
+      3,
+      3,
+      '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
+    );
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']);
+    document.addPage({ size: [612, 600] });
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']).end();
+
+    // the pattern is placed from the top of the second page
+    expect(docData).toContainChunk([
+      '18 0 obj',
+      /\/XStep 3\n\/YStep 3\n\/Matrix \[1 0 0 -1 0 600\]\n/,
+    ]);
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/ColorSpace <<
+/CsPDeviceCMYK 15 0 R
+/CsPDeviceRGB 16 0 R
+>>
+/Pattern <<
+/P2 18 0 R
+>>
+>>`,
+    ]);
+  });
+
+  test('Tiling pattern used again with another transformation', () => {
+    const docData = logData(document);
+    const pattern = document.pattern(
+      [1, 1, 4, 4],
+      3,
+      3,
+      '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
+    );
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']);
+    document.rotate(30);
+    document.rect(0, 0, 100, 100).stroke([pattern, 'red']).end();
+
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      /\/XStep 3\n\/YStep 3\n\/Matrix \[0.86603 -0.5 -0.5 -0.86603 0 792\]\n/,
+    ]);
+    expect(docData).toContainChunk([
+      '6 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/ColorSpace <<
+/CsPDeviceCMYK 8 0 R
+/CsPDeviceRGB 9 0 R
+>>
+/Pattern <<
+/P1 11 0 R
+/P2 13 0 R
+>>
+>>`,
+    ]);
+  });
+
+  test('Tiling pattern used again after restore', () => {
+    const docData = logData(document);
+    const pattern = document.pattern(
+      [1, 1, 4, 4],
+      3,
+      3,
+      '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
+    );
+    document.save().translate(50, 50);
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']);
+    document.restore();
+    document.rect(200, 0, 100, 100).fill([pattern, 'blue']).end();
+
+    expect(docData).toContainChunk([
+      '11 0 obj',
+      /\/XStep 3\n\/YStep 3\n\/Matrix \[1 0 0 -1 50 742\]\n/,
+    ]);
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      /\/XStep 3\n\/YStep 3\n\/Matrix \[1 0 0 -1 0 792\]\n/,
+    ]);
+  });
+
+  test('Tiling pattern used again with the same transformation', () => {
+    const docData = logData(document);
+    const pattern = document.pattern(
+      [1, 1, 4, 4],
+      3,
+      3,
+      '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
+    );
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']);
+    document.rect(200, 0, 100, 100).fill([pattern, 'red']).end();
+
+    // the pattern is created once
+    expect(docData).toContainChunk([
+      '6 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/ColorSpace <<
+/CsPDeviceCMYK 8 0 R
+/CsPDeviceRGB 9 0 R
+>>
+/Pattern <<
+/P1 11 0 R
+>>
+>>`,
+    ]);
+  });
 });

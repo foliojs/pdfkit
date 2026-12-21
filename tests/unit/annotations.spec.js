@@ -123,6 +123,242 @@ describe('Annotations', () => {
     });
   });
 
+  describe('lineAnnotation', () => {
+    test.each([
+      [
+        'down and to the right',
+        [100, 100, 200, 200],
+        '/Rect [100 592 200 692]',
+      ],
+      ['up and to the left', [200, 200, 100, 100], '/Rect [100 592 200 692]'],
+      ['down and to the left', [200, 100, 100, 200], '/Rect [100 592 200 692]'],
+    ])('rectangle covers a line going %s', (_label, points, rect) => {
+      const docData = logData(document);
+
+      document.lineAnnotation(...points, { color: 'red' });
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Subtype /Line');
+      expect(dataStr).toContain(rect);
+    });
+
+    test('line follows the untransformed end points', () => {
+      const docData = logData(document);
+
+      document.lineAnnotation(100, 100, 200, 200);
+
+      expect(docData.join('\n')).toContain('/L [100 692 200 592]');
+    });
+
+    test.each([
+      [
+        'translate',
+        (doc) => doc.translate(50, 50),
+        '/L [150 642 250 542]',
+        '/Rect [150 542 250 642]',
+      ],
+      [
+        'scale',
+        (doc) => doc.scale(2),
+        '/L [200 592 400 392]',
+        '/Rect [200 392 400 592]',
+      ],
+      [
+        'rotate',
+        (doc) => doc.rotate(90, { origin: [100, 100] }),
+        '/L [100 692 0 592]',
+        '/Rect [0 592 100 692]',
+      ],
+    ])('line follows the end points after %s', (_label, transform, l, rect) => {
+      const docData = logData(document);
+
+      transform(document);
+      document.lineAnnotation(100, 100, 200, 200);
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain(l);
+      expect(dataStr).toContain(rect);
+    });
+  });
+
+  describe('markup annotation Contents', () => {
+    // ISO 32000-1, 12.5.6.2: the Contents entry of a markup annotation is the
+    // text displayed when its pop-up window is opened
+    const markups = [
+      ['highlight', 'Highlight', (doc, o) => doc.highlight(10, 30, 30, 30, o)],
+      ['underline', 'Underline', (doc, o) => doc.underline(10, 30, 30, 30, o)],
+      ['strike', 'StrikeOut', (doc, o) => doc.strike(10, 30, 30, 30, o)],
+      [
+        'lineAnnotation',
+        'Line',
+        (doc, o) => doc.lineAnnotation(10, 30, 40, 60, o),
+      ],
+      [
+        'rectAnnotation',
+        'Square',
+        (doc, o) => doc.rectAnnotation(10, 30, 30, 30, o),
+      ],
+      [
+        'ellipseAnnotation',
+        'Circle',
+        (doc, o) => doc.ellipseAnnotation(10, 30, 30, 30, o),
+      ],
+    ];
+
+    test.each(markups)(
+      '%s keeps a Contents the caller passed',
+      (_n, subtype, add) => {
+        const docData = logData(document);
+
+        add(document, { Contents: new String('Check this figure') });
+
+        const dataStr = docData.join('\n');
+        expect(dataStr).toContain(`/Subtype /${subtype}`);
+        expect(dataStr).toContain('/Contents (Check this figure)');
+        expect(dataStr).not.toContain('/Contents ()');
+      },
+    );
+
+    test.each(markups)(
+      '%s writes a plain string Contents as a text string',
+      (_n, _subtype, add) => {
+        const docData = logData(document);
+
+        add(document, { Contents: 'Check this figure' });
+
+        const dataStr = docData.join('\n');
+        expect(dataStr).toContain('/Contents (Check this figure)');
+        expect(dataStr).not.toContain('/Contents /');
+      },
+    );
+
+    test.each(markups)(
+      '%s writes an empty Contents without one',
+      (_n, _subtype, add) => {
+        const docData = logData(document);
+
+        add(document);
+
+        expect(docData.join('\n')).toContain('/Contents ()');
+      },
+    );
+
+    test.each(markups)('%s keeps a Contents of 0', (_n, _subtype, add) => {
+      const docData = logData(document);
+
+      add(document, { Contents: 0 });
+
+      expect(docData.join('\n')).toContain('/Contents (0)');
+    });
+  });
+
+  describe('textAnnotation', () => {
+    test.each([
+      ['red', '1 0 0 rg'],
+      ['#00f', '0 0 1 rg'],
+      ['#00ff00', '0 1 0 rg'],
+      [[255, 0, 255], '1 0 1 rg'],
+      [[0, 100, 100, 0], '0 1 1 0 k'],
+      ['PANTONE185C', '0 1 0.78 0.09 k'],
+    ])('writes textColor %j in the default appearance', (textColor, da) => {
+      document.addSpotColor('PANTONE185C', 0, 100, 78, 9);
+      const docData = logData(document);
+      const options = Object.freeze({ textColor, color: 'white' });
+
+      expect(document.textAnnotation(10, 30, 100, 30, 'Read me', options)).toBe(
+        document,
+      );
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Subtype /FreeText');
+      expect(dataStr).toContain('/Contents (Read me)');
+      expect(dataStr).toContain(`/DA (${da})`);
+      expect(dataStr).toContain('/C [1 1 1]');
+      expect(dataStr).not.toContain('/textColor');
+      expect(options).toEqual({ textColor, color: 'white' });
+      expect(document._root.data).not.toHaveProperty('AcroForm');
+    });
+
+    test.each([[undefined], [null], ['not-a-color'], [[1, 2]]])(
+      'keeps an empty appearance for textColor %j',
+      (textColor) => {
+        const docData = logData(document);
+
+        document.textAnnotation(10, 30, 100, 30, 'Read me', { textColor });
+
+        expect(docData.join('\n')).toContain('/DA ()');
+        expect(docData.join('\n')).not.toContain('/textColor');
+      },
+    );
+
+    test('keeps the default appearance and background without options', () => {
+      const docData = logData(document);
+
+      document.textAnnotation(10, 30, 100, 30, 'Read me');
+
+      expect(docData.join('\n')).toContain('/DA ()');
+      expect(docData.join('\n')).toContain('/C [0 0 0]');
+    });
+
+    test('keeps spot colors available for page drawing after using their alternate', () => {
+      document.addSpotColor('PANTONE185C', 0, 100, 78, 9);
+      const spotColor = document.spotColors.PANTONE185C;
+      const content = [...document.page.content.buffer];
+      const docData = logData(document);
+
+      document.textAnnotation(10, 30, 100, 30, 'Read me', {
+        textColor: 'PANTONE185C',
+      });
+
+      expect(docData.join('\n')).toContain('/DA (0 1 0.78 0.09 k)');
+      expect(document.page.content.buffer).toEqual(content);
+      expect(document.page.colorSpaces).not.toHaveProperty(spotColor.id);
+
+      document.fillColor('PANTONE185C').strokeColor('PANTONE185C');
+
+      expect(document.page.colorSpaces[spotColor.id]).toBe(spotColor.ref);
+      const drawing = Buffer.concat(document.page.content.buffer).toString();
+      expect(drawing).toContain('/CS0 cs\n1 scn');
+      expect(drawing).toContain('/CS0 CS\n1 SCN');
+      expect(spotColor.values).toEqual([0, 100, 78, 9]);
+    });
+
+    test('does not change page drawing color or existing form resources', () => {
+      document.fillColor('blue').initForm();
+      document.formText('name', 10, 100, 100, 30);
+      const form = document._root.data.AcroForm;
+      const fields = [...form.data.Fields];
+      const fonts = { ...document._acroform.fonts };
+      const content = [...document.page.content.buffer];
+      const docData = logData(document);
+
+      document.textAnnotation(10, 30, 100, 30, 'Read me', { textColor: 'red' });
+
+      expect(docData.join('\n')).toContain('/DA (1 0 0 rg)');
+      expect(document._fillColor).toEqual(['blue', undefined]);
+      expect(document.page.content.buffer).toEqual(content);
+      expect(document._root.data.AcroForm).toBe(form);
+      expect(form.data.Fields).toEqual(fields);
+      expect(document._acroform.fonts).toEqual(fonts);
+    });
+  });
+
+  describe('text markup QuadPoints', () => {
+    test.each([
+      ['highlight', (doc) => doc.highlight(10, 30, 30, 30)],
+      ['underline', (doc) => doc.underline(10, 30, 30, 30)],
+      ['strike', (doc) => doc.strike(10, 30, 30, 30)],
+    ])('%s covers its rectangle with QuadPoints', (_n, add) => {
+      const docData = logData(document);
+
+      add(document);
+
+      expect(docData.join('\n')).toContain(
+        '/QuadPoints [10 762 40 762 10 732 40 732]',
+      );
+    });
+  });
+
   describe('undefined option values', () => {
     // `doc.annotate()` passes arbitrary dictionary keys straight through by
     // design, so unlike the acroform options there is no call site at which an

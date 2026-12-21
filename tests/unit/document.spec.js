@@ -197,4 +197,95 @@ describe('PDFDocument', () => {
       doc.end();
     });
   });
+
+  describe('switchToPage', () => {
+    let doc;
+
+    beforeEach(() => {
+      doc = new PDFDocument({
+        bufferPages: true,
+        compress: false,
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+      });
+    });
+
+    test('maps annotations with the transformation of that page', () => {
+      const docData = logData(doc);
+      doc.addPage({ size: [612, 600] });
+      doc.translate(30, 30);
+      doc.switchToPage(0);
+      doc.link(10, 10, 100, 20, 'http://example.com');
+      doc.end();
+
+      expect(docData.join('\n')).toContain('/Rect [10 762 110 782]');
+    });
+
+    test('restores the transformations saved on that page', () => {
+      const docData = logData(doc);
+      doc.save().translate(50, 50);
+      doc.addPage({ size: [612, 600] });
+      doc.save().translate(30, 30);
+      doc.switchToPage(0);
+      doc.link(10, 10, 100, 20, 'http://example.com/a');
+      doc.restore();
+      doc.link(10, 10, 100, 20, 'http://example.com/b');
+      doc.end();
+
+      expect(docData.join('\n')).toContain('/Rect [60 712 160 732]');
+      expect(docData.join('\n')).toContain('/Rect [10 762 110 782]');
+    });
+
+    test('keeps the transformations of the page it leaves', () => {
+      const docData = logData(doc);
+      doc.addPage({ size: [612, 600] });
+      doc.save().translate(30, 30);
+      doc.switchToPage(0);
+      doc.switchToPage(1);
+      doc.link(10, 10, 100, 20, 'http://example.com/a');
+      doc.restore();
+      doc.link(10, 10, 100, 20, 'http://example.com/b');
+      doc.end();
+
+      expect(docData.join('\n')).toContain('/Rect [40 540 140 560]');
+      expect(docData.join('\n')).toContain('/Rect [10 570 110 590]');
+    });
+
+    test('keeps the transformations saved on a page restored on the next', () => {
+      const docData = logData(doc);
+      doc.save().translate(50, 50);
+      doc.addPage();
+      doc.restore().translate(100, 100);
+      doc.switchToPage(0);
+      doc.restore();
+      doc.link(10, 10, 100, 20, 'http://example.com');
+      doc.end();
+
+      expect(docData.join('\n')).toContain('/Rect [10 762 110 782]');
+    });
+
+    test('paints a gradient with the transformation of that page', () => {
+      const docData = logData(doc);
+      const gradient = doc.linearGradient(0, 0, 0, 100);
+      gradient.stop(0, 'red').stop(1, 'blue');
+      doc.rect(0, 0, 100, 100).fill(gradient);
+      doc.addPage({ size: [612, 600] });
+      doc.translate(30, 30);
+      doc.switchToPage(0);
+      doc.rect(200, 0, 100, 100).fill(gradient);
+      doc.end();
+
+      // the gradient is used again on the first page
+      expect(docData).toContainChunk([
+        '6 0 obj',
+        `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Pattern <<
+/Sh1 11 0 R
+>>
+/ColorSpace <<
+>>
+>>`,
+      ]);
+    });
+  });
 });

@@ -150,11 +150,93 @@ describe('PDFOutline', () => {
       });
 
       // XYZ format: [page, 'XYZ', left, top, zoom]
-      // left = pageWidth - options.left = 612 - 50 = 562
+      // left = options.left = 50
       // top = pageHeight - options.top = 792 - 100 = 692
-      expect(item.outlineData.Dest[2]).toBe(562); // left
+      expect(item.outlineData.Dest[2]).toBe(50); // left
       expect(item.outlineData.Dest[3]).toBe(692); // top
       expect(item.outlineData.Dest[4]).toBe(0); // zoom
+    });
+
+    test('goes to the top-left corner when top and left are 0', () => {
+      const doc = new PDFDocument({ size: [612, 792] });
+
+      const item = doc.outline.addItem('Chapter 1', {
+        fit: false,
+        top: 0,
+        left: 0,
+        zoom: 1.5,
+      });
+
+      expect(item.outlineData.Dest.slice(1)).toEqual(['XYZ', 0, 792, 1.5]);
+    });
+
+    test('defaults top, left and zoom to 0 for XYZ destination', () => {
+      const doc = new PDFDocument({ size: [612, 792] });
+
+      const item = doc.outline.addItem('Chapter 1', { fit: false });
+
+      expect(item.outlineData.Dest.slice(1)).toEqual(['XYZ', 0, 792, 0]);
+    });
+
+    test.each([
+      ['expanded', { expanded: true }],
+      ['pageNumber', { pageNumber: 0 }],
+      ['top without fit', { top: 100 }],
+      ['fit undefined', { fit: undefined }],
+      ['fit null', { fit: null }],
+    ])('uses Fit destination when options only set %s', (_, options) => {
+      const doc = new PDFDocument();
+
+      const item = doc.outline.addItem('Chapter 1', options);
+
+      expect(item.outlineData.Dest.slice(1)).toEqual(['Fit']);
+    });
+  });
+
+  describe('Count', () => {
+    test('counts the visible descendants of an expanded item at all levels', () => {
+      const doc = new PDFDocument();
+
+      const parent = doc.outline.addItem('Parent', { expanded: true });
+      const open = parent.addItem('Open', { expanded: true });
+      open.addItem('Open child 1');
+      open.addItem('Open child 2');
+      const closed = parent.addItem('Closed');
+      closed.addItem('Hidden child');
+      doc.end();
+
+      // Open, Open child 1, Open child 2, Closed
+      expect(parent.outlineData.Count).toBe(4);
+      expect(open.outlineData.Count).toBe(2);
+      // closed: minus the descendants that would be visible if it were opened
+      expect(closed.outlineData.Count).toBe(-1);
+      // the outline dictionary: Parent and its 4 visible descendants
+      expect(doc.outline.outlineData.Count).toBe(5);
+    });
+
+    test('writes no Count to the outline dictionary when no item is open', () => {
+      const doc = new PDFDocument();
+
+      const closed = doc.outline.addItem('Closed');
+      closed.addItem('Hidden child');
+      doc.outline.addItem('Leaf');
+      doc.end();
+
+      expect(closed.outlineData.Count).toBe(-1);
+      expect(doc.outline.outlineData.Count).toBeUndefined();
+    });
+
+    test('writes no Count to the outline dictionary when the open item is hidden', () => {
+      const doc = new PDFDocument();
+
+      const closed = doc.outline.addItem('Closed');
+      const open = closed.addItem('Open', { expanded: true });
+      open.addItem('Hidden child');
+      doc.end();
+
+      expect(closed.outlineData.Count).toBe(-2);
+      expect(open.outlineData.Count).toBe(1);
+      expect(doc.outline.outlineData.Count).toBeUndefined();
     });
   });
 });
