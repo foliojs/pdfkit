@@ -4916,7 +4916,7 @@ __metadata:
     linebreak: "npm:^2.0.0"
     markdown-it: "npm:^15.0.3"
     pdfjs-dist: "npm:^5.7.284"
-    png-js: "npm:^3.0.0"
+    png-js: "npm:^3.2.0"
     prettier: "npm:3.10.0"
     pug: "npm:^3.0.4"
     rollup: "npm:^4.68.2"
@@ -4981,12 +4981,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"png-js@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "png-js@npm:3.0.0"
+"png-js@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "png-js@npm:3.2.0"
   dependencies:
     fflate: "npm:^0.8.3"
-  checksum: 10c0/b524df90a94da2e0895f985131a48526ab79ca09acbb7c16b5f09d4e1c7671f9c745a9b971bcbc9a2b76d592387b5a3212008204493ca408a7952a673f7e64f9
+  checksum: 10c0/5e873173c98f5a1fe446536be68a9974ef46d62588919a3b0254162c554466d05e4693ccd42db578e368e7997c09c09359b3c1fc89587c61afe36f2d3860c0f5
   languageName: node
   linkType: hard
 
