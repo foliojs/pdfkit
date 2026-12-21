@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
 - Fix text that follows a text in columns being drawn over the columns. It now starts below the tallest column, or on the next page when the columns reach the bottom of the page. Fixes #266
