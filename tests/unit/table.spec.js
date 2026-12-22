@@ -50,6 +50,15 @@ describe('table', () => {
     expect(lines.map((line) => line.text)).toEqual(['aaa', 'bbb']);
   });
 
+  test('draws the last line of every cell - #1208', () => {
+    const document = new PDFDocument({ compress: false }).font('Courier', 10);
+    document.table({ data: Array(6).fill(['first\nlast']) });
+    const lines = parseTextStreams(collectPdf(document));
+    expect(lines.map((line) => line.text)).toEqual(
+      Array(6).fill(['first', 'last']).flat(),
+    );
+  });
+
   test('a cell destination stays on the first line of wrapped text', () => {
     const document = new PDFDocument();
     const add = vi.spyOn(document, 'addNamedDestination');

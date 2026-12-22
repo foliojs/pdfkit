@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix the last line of a text being left out when its `height` fits it exactly, as in some table cells, and the needless ellipsis, column break or page break from the same cause. Fixes #1208
 - Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
