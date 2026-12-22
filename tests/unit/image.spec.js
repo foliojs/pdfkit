@@ -32,6 +32,28 @@ describe('Image', function () {
     expect(jpeg.orientation).toBe(1);
   });
 
+  test('parse JPEG with fill bytes before the markers', () => {
+    const data = fs.readFileSync('./tests/images/orientation-6.jpeg');
+    const expected = new JPEG(data, 'test');
+    expect(expected.orientation).toBe(6);
+
+    // Any marker may be preceded by 0xFF fill bytes (ITU-T T.81, B.1.1.2)
+    const parts = [data.subarray(0, 2)];
+    let pos = 2;
+    while (data[pos + 1] !== 0xda) {
+      const end = pos + 2 + data.readUInt16BE(pos + 2);
+      parts.push(Buffer.from([0xff, 0xff]), data.subarray(pos, end));
+      pos = end;
+    }
+    parts.push(data.subarray(pos));
+
+    const jpeg = new JPEG(Buffer.concat(parts), 'test');
+    expect(jpeg.width).toBe(expected.width);
+    expect(jpeg.height).toBe(expected.height);
+    expect(jpeg.colorSpace).toBe(expected.colorSpace);
+    expect(jpeg.orientation).toBe(6);
+  });
+
   test.each(['png', 'jpeg'])('%s base64 data URI is decoded', (format) => {
     const image = PDFImage.open(dataURIs[format], 'test');
     expect(image.width).toBe(409);
