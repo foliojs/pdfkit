@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. It now measures the whole text and leaves the cursor where it was. Fixes #1625
+- Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
 - Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
