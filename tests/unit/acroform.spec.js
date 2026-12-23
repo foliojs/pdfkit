@@ -447,6 +447,35 @@ describe('acroform', () => {
     expect(docData[1]).toContain('/DV (1)');
   });
 
+  test('a defaultValue without a value is also the field value', () => {
+    doc.initForm();
+    const docData = logData(doc);
+    doc.formText('greeting', 20, 20, 200, 20, {
+      defaultValue: 'Hello default',
+    });
+    expect(docData[1]).toContain('/V (Hello default)');
+    expect(docData[1]).toContain('/DV (Hello default)');
+  });
+
+  test('a numeric defaultValue of 0 is also the field value', () => {
+    doc.initForm();
+    const docData = logData(doc);
+    doc.formText('quantity', 20, 20, 50, 20, { defaultValue: 0 });
+    expect(docData[1]).toContain('/V (0)');
+    expect(docData[1]).toContain('/DV (0)');
+  });
+
+  test('an explicit value takes precedence over the defaultValue', () => {
+    doc.initForm();
+    const docData = logData(doc);
+    doc.formText('greeting', 20, 20, 200, 20, {
+      value: '',
+      defaultValue: 'Hello default',
+    });
+    expect(docData[1]).toContain('/V ()');
+    expect(docData[1]).toContain('/DV (Hello default)');
+  });
+
   describe('text format', () => {
     test('number', () => {
       const expected = [
