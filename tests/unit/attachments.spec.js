@@ -348,6 +348,32 @@ describe('file', () => {
     );
   });
 
+  test('with the same options object for several files without a name', () => {
+    const docData = logData(document);
+    const options = { type: 'text/plain', creationDate: date };
+
+    document.file('data:text/plain;base64,b25l', options);
+    document.file('data:text/plain;base64,dHdv', options);
+    document.end();
+
+    expect(options).toEqual({ type: 'text/plain', creationDate: date });
+    expect(docData).toContainChunk([
+      `2 0 obj`,
+      `<<
+/Dests <<
+  /Names [
+]
+>>
+/EmbeddedFiles <<
+  /Names [
+    (data:text/plain;base64,b25l) 9 0 R
+    (data:text/plain;base64,dHdv) 11 0 R
+]
+>>
+>>`,
+    ]);
+  });
+
   test('registers a filespec created with the hidden option', () => {
     const docData = logData(document);
 
