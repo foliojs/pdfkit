@@ -1,4 +1,5 @@
 import PDFDocument from '../../lib/document';
+import PDFObject from '../../lib/object';
 import { vi } from 'vitest';
 import { collectPdf, logData, parseTextStreams } from './helpers';
 
@@ -551,6 +552,53 @@ Q
       expect(glyphs).toHaveLength(6);
       expect(glyphs[0]).not.toBe(space);
       expect(glyphs).toContain(space);
+    });
+
+    describe('text of glyphs drawn in another order than typed', () => {
+      const markedContent = (text, options) => {
+        const content = vi.spyOn(document, 'addContent');
+        document.text(text, options);
+        return content.mock.calls
+          .map(([operator]) => operator)
+          .filter((operator) => /(BDC|EMC)$/.test(operator));
+      };
+
+      const spans = (...texts) =>
+        texts.flatMap((text) => [
+          `/Span ${PDFObject.convert({ ActualText: new String(text) })} BDC`,
+          'EMC',
+        ]);
+
+      test.each([
+        ['a vowel sign drawn before its consonant', 'हिन्दी', ['हि']],
+        ['a reph drawn after the syllable', 'विद्यार्थी', ['वि', 'र्थी']],
+        ['several words', 'हिन्दी की विद्या', ['हि', 'वि']],
+        ['no reordering', 'की', []],
+      ])('%s', (_, text, expected) => {
+        document.font('tests/fonts/NotoSansDevanagari-Subset.ttf');
+
+        expect(markedContent(text)).toEqual(spans(...expected));
+      });
+
+      test('words drawn one by one', () => {
+        document.font('tests/fonts/NotoSansDevanagari-Subset.ttf');
+
+        expect(markedContent('की हिन्दी विद्या', { wordSpacing: 5 })).toEqual(
+          spans('हि', 'वि'),
+        );
+      });
+
+      test('is not written for right-to-left text', () => {
+        document.font('tests/fonts/NotoKufiArabic-Subset.ttf');
+
+        expect(markedContent('هذا نص عربي')).toEqual([]);
+      });
+
+      test('is not written for ligatures and accents', () => {
+        document.font('tests/fonts/Roboto-Regular.ttf');
+
+        expect(markedContent('fish flow Ünïcode e\u0301')).toEqual([]);
+      });
     });
 
     test('a continued call draws the separator before its next fragment', () => {
