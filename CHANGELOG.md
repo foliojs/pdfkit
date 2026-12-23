@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments
 - Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
