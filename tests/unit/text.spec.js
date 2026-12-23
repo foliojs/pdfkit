@@ -651,6 +651,36 @@ Q
     );
   });
 
+  describe('lineGap option', () => {
+    test.each([0, 5])(
+      '%s overrides the document line gap in text and measurements',
+      (lineGap) => {
+        const text = 'first\nsecond';
+        const height = 2 * (document.currentLineHeight(true) + lineGap);
+
+        document.lineGap(10);
+
+        expect(document.heightOfString(text, { lineGap })).toBeCloseTo(height);
+        expect(document.boundsOfString(text, { lineGap }).height).toBeCloseTo(
+          height,
+        );
+
+        document.text(text, 0, 0, { lineGap });
+        expect(document.y).toBeCloseTo(height);
+      },
+    );
+
+    test('defaults to the document line gap', () => {
+      const height = document.currentLineHeight(true) + 10;
+
+      document.lineGap(10);
+
+      expect(document.heightOfString('text')).toBeCloseTo(height);
+      document.text('text', 0, 0);
+      expect(document.y).toBeCloseTo(height);
+    });
+  });
+
   describe('heightOfString', () => {
     // Every string drawn by a TJ operator in the captured output, decoded with
     // the shared test helper, so a measured string merged into another line is
