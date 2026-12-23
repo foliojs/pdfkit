@@ -53,7 +53,8 @@ The following `options` are accepted by all form annotation methods:
   computed values.
 - `value` [_number|string_] - The field's value.
 - `defaultValue` [_number|string_] - The default value to which the field
-  reverts if a reset-form action is executed.
+  reverts if a reset-form action is executed. When `value` is not given, it
+  is also the field's initial value.
 - `alternateName` [_string_] - Alternate field name (`TU`), used as the field's
   accessible name or tooltip. Use a meaningful description, not just the
   internal field name.
@@ -200,7 +201,8 @@ options:
 - `readOnly` [_boolean_] - The user may not change the value of the field.
 - `value` [_number|string_] - The field's value.
 - `defaultValue` [_number|string_] - The default value to which the field
-  reverts if a reset-form action is executed.
+  reverts if a reset-form action is executed. When `value` is not given, it
+  is also the field's initial value.
 - `backgroundColor` - Field background color.
 - `borderColor` - Field border color.
 - `fontSize` [_number_] - Sets the font size used in the field appearance string.
