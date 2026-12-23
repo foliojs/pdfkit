@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Fix text with `horizontalScaling` being wrapped, indented, aligned and laid out in columns as if the `width`, `indent` and `columnGap` were scaled too, so scaled text no longer runs past the right edge or stops short of it. Wrapping no longer scales `characterSpacing` twice, and `align: 'justify'` and `boundsOfString()` now scale the word spacing
+- Fix wrapping, alignment and justification of text with `horizontalScaling`
 - Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
