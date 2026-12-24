@@ -177,6 +177,157 @@ describe('Vector Graphics', () => {
     });
   });
 
+  describe('quadraticCurveTo', () => {
+    test.each([
+      [
+        'after moveTo',
+        (doc) => doc.moveTo(60, 540).quadraticCurveTo(60, 60, 540, 60),
+        '60 220 220 60 540 60 c',
+      ],
+      [
+        'drawn in reverse',
+        (doc) => doc.moveTo(540, 60).quadraticCurveTo(60, 60, 60, 540),
+        '220 60 60 220 60 540 c',
+      ],
+      [
+        'after lineTo',
+        (doc) =>
+          doc.moveTo(0, 0).lineTo(0, 30).quadraticCurveTo(30, 90, 60, 30),
+        '20 70 40 70 60 30 c',
+      ],
+      [
+        'after bezierCurveTo',
+        (doc) =>
+          doc
+            .moveTo(0, 0)
+            .bezierCurveTo(0, 20, 20, 20, 20, 0)
+            .quadraticCurveTo(40, 40, 60, 0),
+        '33.333333 26.666667 46.666667 26.666667 60 0 c',
+      ],
+      [
+        'after closePath',
+        (doc) =>
+          doc
+            .moveTo(10, 10)
+            .lineTo(40, 10)
+            .closePath()
+            .quadraticCurveTo(40, 70, 70, 10),
+        '30 50 50 50 70 10 c',
+      ],
+      [
+        'after rect',
+        (doc) => doc.rect(10, 20, 30, 40).quadraticCurveTo(40, 70, 70, 10),
+        '30 53.333333 50 50 70 10 c',
+      ],
+      [
+        'after another quadraticCurveTo',
+        (doc) =>
+          doc
+            .moveTo(0, 0)
+            .quadraticCurveTo(30, 60, 60, 0)
+            .quadraticCurveTo(90, 60, 120, 0),
+        '80 40 100 40 120 0 c',
+      ],
+      [
+        'after an SVG path',
+        (doc) => doc.path('M0 0 Q30 60 60 0').quadraticCurveTo(90, 60, 120, 0),
+        '80 40 100 40 120 0 c',
+      ],
+    ])('draws the equivalent cubic %s', (name, draw, curve) => {
+      const docData = logData(document);
+
+      draw(document).stroke();
+      document.end();
+
+      expect(docData.join('')).toContain(curve);
+    });
+
+    test('draws the same cubic as the equivalent SVG Q path', () => {
+      const docData = logData(document);
+
+      document.moveTo(60, 540).quadraticCurveTo(60, 60, 540, 60).stroke();
+      document.path('M60 540 Q60 60 540 60').stroke();
+      document.end();
+
+      expect(docData.join('').match(/60 220 220 60 540 60 c/g)).toHaveLength(2);
+    });
+
+    test('keeps the v operator when there is no current point', () => {
+      const docData = logData(document);
+
+      document.quadraticCurveTo(60, 60, 540, 60).stroke();
+      document.end();
+
+      expect(docData.join('')).toContain('60 60 540 60 v');
+    });
+
+    test.each(['stroke', 'fill', 'fillAndStroke', 'clip'])(
+      'does not reuse the current point after %s() ends the path',
+      (paint) => {
+        const docData = logData(document);
+
+        document.moveTo(60, 540).lineTo(540, 60)[paint]();
+        document.quadraticCurveTo(60, 60, 540, 60)[paint]();
+        document.end();
+
+        expect(docData.join('')).toContain('60 60 540 60 v');
+      },
+    );
+
+    test('keeps the current point across save() and restore()', () => {
+      const docData = logData(document);
+
+      document
+        .moveTo(60, 540)
+        .save()
+        .restore()
+        .quadraticCurveTo(60, 60, 540, 60)
+        .stroke();
+      document.end();
+
+      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
+    });
+
+    test('keeps the current point per page', () => {
+      const doc = new PDFDocument({
+        bufferPages: true,
+        compress: false,
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+      });
+      const docData = logData(doc);
+
+      doc.moveTo(60, 540);
+      doc.addPage();
+      doc.quadraticCurveTo(60, 60, 540, 60).stroke();
+      doc.switchToPage(0);
+      doc.quadraticCurveTo(60, 60, 540, 60).stroke();
+      doc.end();
+
+      const data = docData.join('');
+      expect(data).toContain('60 60 540 60 v');
+      expect(data).toContain('60 220 220 60 540 60 c');
+    });
+
+    test('keeps the current point per document', () => {
+      const other = new PDFDocument({
+        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
+        compress: false,
+      });
+      const docData = logData(document);
+      const otherData = logData(other);
+
+      document.moveTo(60, 540);
+      other.moveTo(0, 0);
+      document.quadraticCurveTo(60, 60, 540, 60).stroke();
+      other.quadraticCurveTo(30, 90, 60, 30).stroke();
+      document.end();
+      other.end();
+
+      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
+      expect(otherData.join('')).toContain('20 60 40 70 60 30 c');
+    });
+  });
+
   describe('roundedRect', () => {
     test('uses borderRadius to draw rounded corners by default', () => {
       const docData = logData(document);
