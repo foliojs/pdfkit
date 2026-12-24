@@ -3,6 +3,9 @@
 ### Unreleased
 
 - Fix `doc.arc()` drawing nothing for a full circle whose angles run against its direction, such as `doc.arc(x, y, r, 0, 2 * Math.PI, true)`, which an HTML canvas draws as a circle. A sweep of more than a full circle was also always drawn clockwise, so with the default non-zero winding rule an `anticlockwise` inner circle did not cut a hole. A full circle is now drawn in the direction asked for
+- Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
+- Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
+- Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments
 - Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
