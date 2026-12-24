@@ -1,4 +1,5 @@
 import PDFDocument from '../../lib/document';
+import { vi } from 'vitest';
 import { logData, getObjects } from './helpers';
 
 describe('Vector Graphics', () => {
@@ -9,6 +10,10 @@ describe('Vector Graphics', () => {
       info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
       compress: false,
     });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('dash', () => {
@@ -174,6 +179,53 @@ describe('Vector Graphics', () => {
         `\nendstream`,
         `endobj`,
       ]);
+    });
+  });
+
+  describe('arc', () => {
+    // the operators that arc() adds to the page content, without its end
+    const arcOperators = (...args) => {
+      const addContent = vi.spyOn(document, 'addContent');
+      document.arc(...args);
+      return addContent.mock.calls.map(([operator]) => operator);
+    };
+
+    const clockwiseCircle = [
+      '150 100 m',
+      '150 127.614237 127.614237 150 100 150 c',
+      '72.385763 150 50 127.614237 50 100 c',
+      '50 72.385763 72.385763 50 100 50 c',
+      '127.614237 50 150 72.385763 150 100 c',
+    ];
+    const anticlockwiseCircle = [
+      '150 100 m',
+      '150 72.385763 127.614237 50 100 50 c',
+      '72.385763 50 50 72.385763 50 100 c',
+      '50 127.614237 72.385763 150 100 150 c',
+      '127.614237 150 150 127.614237 150 100 c',
+    ];
+
+    test.each([
+      ['0 to 2π', 0, 2 * Math.PI],
+      ['2π to 0', 2 * Math.PI, 0],
+      ['0 to 4π', 0, 4 * Math.PI],
+      ['4π to 0', 4 * Math.PI, 0],
+    ])('draws a full circle from %s in both directions', (_, start, end) => {
+      expect(arcOperators(100, 100, 50, start, end)).toEqual(clockwiseCircle);
+      vi.restoreAllMocks();
+      expect(arcOperators(100, 100, 50, start, end, true)).toEqual(
+        anticlockwiseCircle,
+      );
+    });
+
+    test('draws the shorter or longer way around depending on the direction', () => {
+      expect(arcOperators(100, 100, 50, 0, Math.PI / 2)).toHaveLength(2);
+      vi.restoreAllMocks();
+      expect(arcOperators(100, 100, 50, 0, Math.PI / 2, true)).toHaveLength(4);
+    });
+
+    test('draws no curve when the angles are equal', () => {
+      expect(arcOperators(100, 100, 50, 0, 0, true)).toEqual(['150 100 m']);
     });
   });
 
