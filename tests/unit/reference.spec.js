@@ -34,6 +34,21 @@ describe('PDFReference', () => {
     expect(docData).toContainChunk(['1 0 obj', '<<\n>>', 'endobj']);
   });
 
+  test('ending a reference twice writes it once', () => {
+    const docData = logData(document);
+    const ref = new PDFReference(document, 1, { Twice: true });
+
+    ref.end();
+    ref.end();
+
+    expect(docData).toContainChunk([
+      '1 0 obj',
+      '<<\n/Twice true\n>>',
+      'endobj',
+    ]);
+    expect(docData.filter((chunk) => chunk === '1 0 obj')).toHaveLength(1);
+  });
+
   test('written data of reference with uncompressed data', () => {
     const docData = logData(document);
     const chunk = Buffer.from('test');
