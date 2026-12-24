@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix `doc.quadraticCurveTo()` drawing a different curve from the quadratic one it was given. It wrote the control point to the PDF `v` operator, which draws a cubic whose first control point is the current point, so the same curve drawn forward and in reverse did not overlap, as reported in #550. It now draws the equivalent cubic curve, as SVG `Q` paths already do since #1835
 - Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
 - Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
 - Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments
