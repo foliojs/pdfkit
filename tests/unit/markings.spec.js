@@ -700,6 +700,107 @@ EMC
       ]);
     });
 
+    describe('with structParent across pages', () => {
+      const longText = 'Lorem ipsum dolor sit amet. '.repeat(400);
+
+      // The structure elements of a type, and the entries of the parent tree
+      function render(draw) {
+        document = new PDFDocument({ compress: false });
+        const docData = logData(document);
+        const parent = document.struct('Sect');
+        document.addStructure(parent);
+        draw(parent);
+        document.end();
+
+        const pdf = docData.map((chunk) => chunk.toString('latin1')).join('\n');
+        return {
+          pages: document._root.data.Pages.data.Count,
+          parentTree: pdf
+            .match(/\/Nums \[([^]*?)\n?\]\n>>/)[1]
+            .replace(/\d+ 0 R/g, 'element'),
+          kids: (type) =>
+            [
+              ...pdf.matchAll(
+                new RegExp(
+                  `/S /${type}\n/P \\d+ 0 R\n/K \\[([^]*?)\\]\n/Pg`,
+                  'g',
+                ),
+              ),
+            ].map((match) => match[1].replace(/\d+ 0 R/g, 'page')),
+        };
+      }
+
+      const nextPage = '<<\n/Type /MCR\n/Pg page\n/MCID 0\n>>';
+
+      test('text() gives the same structure as a closure', () => {
+        const actual = render((parent) =>
+          document.text(longText, { structParent: parent }),
+        );
+        const closure = render((parent) =>
+          parent.add(document.struct('P', () => document.text(longText))),
+        );
+
+        expect(actual.pages).toBe(3);
+        expect(actual.kids('P')).toEqual([`0 ${nextPage} ${nextPage}`]);
+        expect(actual.kids('P')).toEqual(closure.kids('P'));
+        expect(actual.parentTree).toBe(closure.parentTree);
+        expect(actual.parentTree).not.toContain('null');
+      });
+
+      test('paragraphs and continued text keep their own elements', () => {
+        const { kids, parentTree } = render((parent) => {
+          document.text(`First\n${longText}\nLast`, { structParent: parent });
+          document.text('One ', { structParent: parent, continued: true });
+          document.text(longText);
+        });
+
+        expect(kids('P')).toEqual([
+          '0',
+          `1 ${nextPage} ${nextPage}`,
+          '1',
+          '2',
+          `3 ${nextPage} ${nextPage} ${nextPage}`,
+        ]);
+        expect(parentTree).not.toContain('null');
+      });
+
+      test('the parent can be ended when a page is added', () => {
+        const { kids } = render((parent) => {
+          document.once('pageAdded', () => parent.end());
+          document.text(longText, { structParent: parent });
+        });
+
+        expect(kids('P')).toEqual(['0']);
+      });
+
+      test('list() keeps the body of an item together', () => {
+        const { kids, parentTree } = render((parent) =>
+          document.list(['one', longText, 'three'], { structParent: parent }),
+        );
+
+        expect(kids('Lbl')).toHaveLength(3);
+        expect(kids('LBody')[1]).toBe(`3 ${nextPage} ${nextPage}`);
+        expect(parentTree).not.toContain('null');
+      });
+
+      test.each([
+        [['LI', null, 'LBody'], 'LBody'],
+        [['LI', 'Lbl', null], 'Lbl'],
+        [[null, 'Lbl', 'LBody'], 'LBody'],
+      ])('list() with structTypes %j', (structTypes, type) => {
+        const { kids, parentTree } = render((parent) =>
+          document.list([longText, 'two'], {
+            structParent: parent,
+            structTypes,
+          }),
+        );
+
+        expect(kids(type)).toHaveLength(2);
+        expect(kids(type)[0]).toContain(nextPage);
+        expect(parentTree).not.toContain('null');
+      });
+    });
+
     test('adds list items to structure', () => {
       const docData = logData(document);
 
