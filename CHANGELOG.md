@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Fix `text()` and `list()` with a `structParent` leaving out of the structure tree the part of a paragraph or list item that continues on another page. Its structure element was written before the text was drawn, so it only referred to the first page, and the `ParentTree` had `null` for the marked content of the others
+- Fix tagged text that continues on another page missing from the structure tree
 - Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
 - Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
 - Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments
