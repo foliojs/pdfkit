@@ -119,6 +119,139 @@ describe('EmbeddedFont', () => {
     expect(runSpy).toBeCalledTimes(4);
   });
 
+  describe('layout with features', () => {
+    const openRoboto = (options) => {
+      const font = PDFFontFactory.open(
+        new PDFDocument(options),
+        'tests/fonts/Roboto-Regular.ttf',
+      );
+      return { font, runSpy: vi.spyOn(font, 'layoutRun') };
+    };
+
+    test('lays out the same text and features once', () => {
+      const { font, runSpy } = openRoboto();
+
+      const run = font.layout('To 11', ['tnum']);
+      font.encode('To 11', ['tnum']);
+      font.widthOfString('To 11', 12, ['tnum']);
+
+      expect(runSpy).toBeCalledTimes(1);
+      expect(runSpy).toBeCalledWith('To 11', ['tnum']);
+      expect(font.layout('To 11', ['tnum'])).toBe(run);
+    });
+
+    test('fontLayoutCache = false', () => {
+      const { font, runSpy } = openRoboto({ fontLayoutCache: false });
+
+      font.layout('test', ['tnum']);
+      font.layout('test', ['tnum']);
+
+      expect(runSpy).toBeCalledTimes(2);
+    });
+
+    test('follows changes of a features object', () => {
+      const { font } = openRoboto();
+      const features = { liga: false };
+
+      expect(font.layout('ffi', features).glyphs).toHaveLength(3);
+      features.liga = true;
+      expect(font.layout('ffi', features).glyphs).toHaveLength(2);
+    });
+
+    test('keeps different features and texts apart', () => {
+      const { font, runSpy } = openRoboto();
+      const calls = [
+        ['a', []],
+        ['a', ['kern', 'liga']],
+        ['a', ['liga', 'kern']],
+        ['a', ['kern,liga']],
+        ['"a', ['kern']],
+        ['a', { kern: true }],
+        ['a', { kern: false }],
+        ['a', { kern: 0 }],
+        ['a', { kern: undefined }],
+        ['a', { kern: 'false' }],
+        ['a', Object.create({ kern: false })],
+      ];
+
+      for (const [text, features] of calls) font.layout(text, features);
+      expect(runSpy).toBeCalledTimes(calls.length);
+
+      for (const [text, features] of calls) font.layout(text, features);
+      expect(runSpy).toBeCalledTimes(calls.length);
+    });
+
+    test('drops the least recently used runs', () => {
+      const { font, runSpy } = openRoboto();
+
+      font.layout('first', ['tnum']);
+      font.layout('second', ['tnum']);
+      for (let i = 0; i < 998; i++) font.layout(`${i}`, ['tnum']);
+      font.layout('first', ['tnum']);
+      font.layout('one more', ['tnum']);
+      expect(font.featuresLayoutCache.size).toBe(1000);
+
+      runSpy.mockClear();
+      font.layout('first', ['tnum']);
+      expect(runSpy).not.toBeCalled();
+      font.layout('second', ['tnum']);
+      expect(runSpy).toBeCalledTimes(1);
+    });
+
+    test('does not keep long texts', () => {
+      const { font } = openRoboto();
+
+      font.layout('a'.repeat(501), ['tnum']);
+
+      expect(font.featuresLayoutCache.size).toBe(0);
+    });
+
+    test('does not keep glyphs whose code points are not known yet', () => {
+      const { font } = openRoboto();
+      const { layout } = font.font;
+      vi.spyOn(font.font, 'layout').mockImplementation(function (...args) {
+        const run = layout.apply(this, args);
+        run.glyphs[0] = { id: 5, advanceWidth: 0, codePoints: [] };
+        return run;
+      });
+
+      font.layout('a', ['tnum']);
+
+      expect(font.featuresLayoutCache.size).toBe(0);
+    });
+
+    test.each([[['tnum']], [{ liga: false }]])(
+      'writes the same document as without the cache for %j',
+      async (features) => {
+        const render = (fontLayoutCache) => {
+          const doc = new PDFDocument({
+            compress: false,
+            font: 'tests/fonts/Roboto-Regular.ttf',
+            fontLayoutCache,
+            info: { CreationDate: new Date(0) },
+          });
+          const text = 'Two affine offices To. 1711 AVA '.repeat(8);
+          for (const align of ['left', 'justify', 'justify']) {
+            doc.text(text, { features, align });
+          }
+          doc.text(text, { features, wordSpacing: 3 });
+          doc.text(text);
+          doc.table({
+            defaultStyle: { textOptions: { features } },
+            data: [
+              ['1711', text],
+              ['1711', text],
+            ],
+          });
+          return renderPdf(doc);
+        };
+
+        const [cached, uncached] = [await render(), await render(false)];
+        expect(cached.equals(uncached)).toBe(true);
+      },
+    );
+  });
+
   describe('emebed', () => {
     test('sets BaseName based on font id and postscript name', () => {
       const document = new PDFDocument();
