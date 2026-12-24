@@ -27,6 +27,40 @@ describe('PNGImage', () => {
     expect(inflateSync(image.alphaChannel)).toEqual(expected);
   });
 
+  test.each([
+    ['interlaced-grayscale-8bit.png', [0, 0]],
+    ['interlaced-rgb-8bit.png', [0, 0, 0, 0, 0, 0]],
+  ])(
+    'deinterlaces %s when it has a transparent color',
+    async (filename, transparentColor) => {
+      const data = fs.readFileSync(`tests/images/${filename}`);
+      const channels = transparentColor.length / 2;
+      const expected = await sharp(data).extractChannel(0).raw().toBuffer();
+
+      // add a tRNS chunk after IHDR, which ends at byte 33
+      const chunk = Buffer.from([
+        ...[0, 0, 0, transparentColor.length],
+        ...Buffer.from('tRNS'),
+        ...transparentColor,
+        ...[0, 0, 0, 0], // the CRC is not checked
+      ]);
+      const image = new PNGImage(
+        Buffer.concat([data.subarray(0, 33), chunk, data.subarray(33)]),
+        'I1',
+      );
+      const end = vi.spyOn(PDFReference.prototype, 'end');
+
+      image.embed(new PDFDocument());
+
+      const [imgData] = end.mock.calls[end.mock.contexts.indexOf(image.obj)];
+      end.mockRestore();
+      const firstChannel = inflateSync(imgData).filter(
+        (_, i) => i % channels === 0,
+      );
+      expect(firstChannel).toEqual(expected);
+    },
+  );
+
   const createImage = (fileName) => {
     const img = new PNGImage(fs.readFileSync(fileName), 'I1');
     // noop data manipulation methods
