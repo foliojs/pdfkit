@@ -62,6 +62,80 @@ describe('table', () => {
     expect(add).toHaveBeenCalledWith('cell', 'XYZ', 72, 72, null);
   });
 
+  describe('vertical alignment with a line gap - #1620', () => {
+    const drawTable = (rowHeight, cells, lineGap = 0) => {
+      const document = new PDFDocument({ margin: 0 }).lineGap(lineGap);
+      const fragment = vi.spyOn(document, '_fragment');
+      const table = document.table({
+        defaultStyle: { padding: 0 },
+        rowStyles: { height: rowHeight },
+      });
+      table.row(cells);
+      return {
+        lineHeight: document.currentLineHeight(true),
+        rowHeight: table._rowHeights[0],
+        lines: fragment.mock.calls.map(([, x, y]) => ({ x, y })),
+      };
+    };
+    const cell = (text, y, textOptions) => ({
+      text,
+      align: { y },
+      textOptions,
+    });
+
+    test.each(['top', 'center', 'bottom'])('%s', (y) => {
+      const { lines } = drawTable(60, [
+        cell('plain', y),
+        cell('gap', y, { lineGap: 10 }),
+      ]);
+      expect(lines[1].y).toBeCloseTo(lines[0].y, 5);
+    });
+
+    test.each([90, 180, 270])('rotated by %i degrees', (rotation) => {
+      const align = { x: 'center', y: 'center' };
+      const { lines } = drawTable(60, [
+        { text: 'same', align, textOptions: { rotation } },
+        { text: 'same', align, textOptions: { rotation, lineGap: 10 } },
+      ]);
+      const cellWidth = 612 / 2;
+      expect(lines[1].x - cellWidth).toBeCloseTo(lines[0].x, 5);
+      expect(lines[1].y).toBeCloseTo(lines[0].y, 5);
+    });
+
+    test('several lines are centered as a block', () => {
+      const { lines, lineHeight } = drawTable(60, [
+        cell('one\ntwo', 'center', { lineGap: 10 }),
+      ]);
+      const [first, last] = lines;
+      expect(last.y - first.y).toBeCloseTo(lineHeight + 10, 5);
+      expect(first.y).toBeCloseTo(60 - (last.y + lineHeight), 5);
+    });
+
+    test('a line gap set on the document', () => {
+      const { lines, lineHeight } = drawTable(60, [cell('a', 'bottom')], 10);
+      expect(lines[0].y).toBeCloseTo(60 - lineHeight, 5);
+    });
+
+    test('the gap still adds to an automatic row height', () => {
+      const { lines, lineHeight, rowHeight } = drawTable('auto', [
+        cell('plain', 'center'),
+        cell('gap', 'center', { lineGap: 10 }),
+      ]);
+      expect(rowHeight).toBeCloseTo(lineHeight + 10, 5);
+      expect(lines[0].y).toBeCloseTo(5, 5);
+      expect(lines[1].y).toBeCloseTo(5, 5);
+    });
+
+    test('text cut off by the row height is centered too', () => {
+      const { lines, lineHeight } = drawTable(40, [
+        cell('one\ntwo\nthree', 'center', { lineGap: 10 }),
+      ]);
+      expect(lines).toHaveLength(2);
+      const spaceBelow = 40 - (lines[1].y + lineHeight);
+      expect(lines[0].y).toBeCloseTo(spaceBelow, 5);
+    });
+  });
+
   describe('font resolution across style levels', () => {
     const REGULAR = 'tests/fonts/Roboto-Regular.ttf';
     const MEDIUM = 'tests/fonts/Roboto-Medium.ttf';
