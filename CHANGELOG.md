@@ -3,6 +3,9 @@
 ### Unreleased
 
 - Fix the last line of a text being left out when its `height` fits it exactly, as in some table cells, and the needless ellipsis, column break or page break from the same cause. Fixes #1208
+- Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
+- Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
+- Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments
 - Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
