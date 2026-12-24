@@ -639,6 +639,56 @@ describe('LineWrapper', () => {
     });
   });
 
+  describe('a line that fits exactly and ends in a line break', () => {
+    const drawLines = (text, options) => {
+      const wrapper = new LineWrapper(document, options);
+      const lines = [];
+      wrapper.on('line', (buffer) => lines.push(buffer));
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    test.each([
+      ['an embedded font', 'tests/fonts/Roboto-Regular.ttf', {}],
+      ['character spacing', 'Helvetica', { characterSpacing: 2 }],
+    ])('%s', (_, font, options) => {
+      document.font(font);
+      const wrapper = new LineWrapper(document, { width: 500, ...options });
+      const width = wrapper.wordWidth('one ') + wrapper.wordWidth('two');
+      expect(drawLines('one two\nx', { ...options, width })).toEqual([
+        'one two\n',
+        'x',
+      ]);
+      expect(drawLines('one two\nx', { ...options, width: width - 1 })).toEqual(
+        ['one ', 'two\n', 'x'],
+      );
+    });
+
+    test('continued text starts right after the last word', () => {
+      document.font('tests/fonts/Roboto-Regular.ttf');
+      const xAfter = (text) => {
+        document.text(text, 72, 72, { continued: true });
+        const { continuedX } = document._wrapper;
+        document.text('');
+        return continuedX;
+      };
+      const expected = xAfter('Hello');
+      expect(expected).toBeGreaterThan(0);
+      expect(xAfter('Hello\n')).toBeCloseTo(expected, 5);
+    });
+
+    test('a long word is cut without adding an empty line', () => {
+      document.font('tests/fonts/Roboto-Regular.ttf');
+      const wrapper = new LineWrapper(document, { width: 500 });
+      const width = wrapper.wordWidth('mmmm');
+      expect(drawLines('mmmmmmmm\nx', { width })).toEqual([
+        'mmmm',
+        'mmmm\n',
+        'x',
+      ]);
+    });
+  });
+
   describe('a word that ends in a soft hyphen', () => {
     const wrapLines = (text, options) => {
       const wrapper = new LineWrapper(document, options);
