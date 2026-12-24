@@ -136,6 +136,24 @@ describe('utils', () => {
   });
 });
 
+test('rows on a new page keep the font of the table - #922', () => {
+  const document = new PDFDocument({ size: [300, 200], margin: 20 });
+  document.on('pageAdded', () => document.font('Helvetica', 7));
+  document.font('Times-Bold', 20);
+  const fonts = [];
+  const text = document.text;
+  document.text = function (...args) {
+    fonts.push([this._font.name, this._fontSize]);
+    return text.apply(this, args);
+  };
+
+  document.table({ data: Array.from({ length: 12 }, (_, i) => [`row ${i}`]) });
+
+  expect(document._root.data.Pages.data.Count).toBeGreaterThan(1);
+  expect(fonts).toEqual(Array(12).fill(['Times-Bold', 20]));
+  expect([document._font.name, document._fontSize]).toEqual(['Times-Bold', 20]);
+});
+
 describe('headerRows - #1657', () => {
   const rows = (count) =>
     Array.from({ length: count }, (_, i) => [`row ${i}`, `value ${i}`]);
