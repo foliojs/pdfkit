@@ -51,7 +51,8 @@ The following `options` are accepted by all form annotation methods:
 - `readOnly` [_boolean_] - The user may not change the value of the field, and
   the field will not respond to mouse clicks. This is useful for fields that have
   computed values.
-- `value` [_number|string_] - The field's value.
+- `value` [_number|string|array_] - The field's value. A list field with
+  `multiSelect` also takes an array of the selected choices.
 - `defaultValue` [_number|string_] - The default value to which the field
   reverts if a reset-form action is executed.
 - `alternateName` [_string_] - Alternate field name (`TU`), used as the field's
@@ -198,7 +199,8 @@ options:
 - `required` [_boolean_] - The field must have a value by the time the form is submitted.
 - `noExport` [_boolean_] - The field will not be exported if a form is submitted.
 - `readOnly` [_boolean_] - The user may not change the value of the field.
-- `value` [_number|string_] - The field's value.
+- `value` [_number|string|array_] - The field's value. A list field with
+  `multiSelect` also takes an array of the selected choices.
 - `defaultValue` [_number|string_] - The default value to which the field
   reverts if a reset-form action is executed.
 - `backgroundColor` - Field background color.
