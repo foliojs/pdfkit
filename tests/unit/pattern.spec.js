@@ -253,4 +253,29 @@ f\n`,
 >>`,
     ]);
   });
+
+  test('Empty tiling pattern stream is still written as a stream', () => {
+    const docData = logData(document);
+    const pattern = document.pattern([1, 1, 4, 4], 3, 3, '');
+    document.rect(0, 0, 100, 100).fill([pattern, 'blue']).end();
+
+    expect(docData).toContainChunk([
+      '11 0 obj',
+      `<<
+/Type /Pattern
+/PatternType 1
+/PaintType 2
+/TilingType 2
+/BBox [1 1 4 4]
+/XStep 3
+/YStep 3
+/Matrix [1 0 0 -1 0 792]
+/Resources 10 0 R
+/Length 1
+>>`,
+      'stream',
+      Buffer.from('\n', 'binary'),
+      '\nendstream',
+    ]);
+  });
 });
