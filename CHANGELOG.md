@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix the first structure content of a page being marked inside an artifact that is still open, instead of ending it. With a page header marked by `doc.markContent('Artifact')` and not ended, the first paragraph of every page was nested in that artifact. PDF/UA-1 does not allow that (veraPDF 7.1-2), and pdf.js set `aria-hidden` on the paragraph
 - Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
 - Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
 - Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments

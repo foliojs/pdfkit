@@ -217,6 +217,37 @@ EMC
       ]);
     });
 
+    test('automatically closed by the first structure content of a page', () => {
+      const docData = logData(document);
+
+      const stream = Buffer.from(
+        `1 0 0 -1 0 792 cm
+/Artifact BMC
+EMC
+/P <<
+/MCID 0
+>> BDC
+EMC
+`,
+        'binary',
+      );
+
+      document.markContent('Artifact');
+      document.markStructureContent('P');
+      document.end();
+
+      expect(docData).toContainChunk([
+        `5 0 obj`,
+        `<<
+/Length ${stream.length}
+>>`,
+        `stream`,
+        stream,
+        `\nendstream`,
+        `endobj`,
+      ]);
+    });
+
     test('continued on a new page', () => {
       const docData = logData(document);
 
