@@ -166,6 +166,27 @@ describe('object streams', () => {
     expect(bodies(pdf)).toContainEqual(expect.stringContaining('/Catalog'));
   });
 
+  test('keep empty streams out of object streams', () => {
+    let emptyBytesRef, emptyStringRef;
+    const pdf = parse(
+      build({ ...options, compress: false }, (doc) => {
+        doc.addPage();
+        emptyBytesRef = doc.ref({ Type: 'EmbeddedFile' });
+        emptyBytesRef.end(new Uint8Array(0));
+        emptyStringRef = doc.ref({ Type: 'Pattern' });
+        emptyStringRef.end('');
+      }),
+    );
+
+    for (const ref of [emptyBytesRef, emptyStringRef]) {
+      const entry = pdf.objects.get(ref.id);
+      expect(entry.offset).toBeDefined();
+      expect(pdf.text.slice(entry.offset).split('endobj')[0]).toContain(
+        '\nstream\n',
+      );
+    }
+  });
+
   test('work with tagged PDF/A-2', () => {
     const pdf = parse(
       build(
