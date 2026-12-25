@@ -259,6 +259,7 @@ describe('Annotations', () => {
       ['#00ff00', '0 1 0 rg'],
       [[255, 0, 255], '1 0 1 rg'],
       [[0, 100, 100, 0], '0 1 1 0 k'],
+      [[2.8e-14, 0, 255], '0 0 1 rg'],
       ['PANTONE185C', '0 1 0.78 0.09 k'],
     ])('writes textColor %j in the default appearance', (textColor, da) => {
       document.addSpotColor('PANTONE185C', 0, 100, 78, 9);

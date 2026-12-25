@@ -72,6 +72,19 @@ describe('color', function () {
     expect(doc._normalizeColor(color, false)).toEqual(expected);
   });
 
+  test.each([
+    [[2.8e-14, 0, 255], '/DeviceRGB', '0 0 1'],
+    [[0, 70, 70, 1.1e-14], '/DeviceCMYK', '0 0.7 0.7 0'],
+    [[215, 0, 0], '/DeviceRGB', '0.843137 0 0'],
+  ])('write %j rounded to six decimals', function (color, space, components) {
+    const doc = new PDFDocument({ compress: false });
+    doc.fillColor(color).strokeColor(color);
+
+    const content = Buffer.concat(doc.page.content.buffer).toString();
+    expect(content).toContain(`${space} cs\n${components} scn\n`);
+    expect(content).toContain(`${space} CS\n${components} SCN\n`);
+  });
+
   test('spot color', function () {
     const doc = new PDFDocument();
     const data = logData(doc);
