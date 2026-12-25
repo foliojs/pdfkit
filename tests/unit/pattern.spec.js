@@ -78,6 +78,19 @@ f\n`,
     ]);
   });
 
+  test('Uncolored tiling pattern with a color component that is almost zero', () => {
+    const pattern = document.pattern(
+      [1, 1, 4, 4],
+      3,
+      3,
+      '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
+    );
+    document.rect(0, 0, 100, 100).fill([pattern, [2.8e-14, 0, 255]]);
+
+    const content = Buffer.concat(document.page.content.buffer).toString();
+    expect(content).toContain('/CsPDeviceRGB cs\n0 0 1 /P1 scn\n');
+  });
+
   test('Pattern naming', () => {
     const docData = logData(document);
     const pattern1 = document.pattern(
