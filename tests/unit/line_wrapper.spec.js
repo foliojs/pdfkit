@@ -350,6 +350,24 @@ describe('LineWrapper', () => {
     },
   );
 
+  test.each([
+    [{}, [0, 36, 0, 36, 0]],
+    [{ indent: 12 }, [12, 48, 12, 48, 12]],
+    [{ indent: 12, indentAllLines: true }, [12, 48, 12, 48, 12]],
+  ])(
+    'a line break in continued text starts a new paragraph with %j',
+    (options, expected) => {
+      document.font('Courier', 10); // six points per character
+      const wrapper = new LineWrapper(document, { width: 300, ...options });
+      const starts = [];
+      wrapper.on('line', () => starts.push(document.x));
+      wrapper.wrap('Name: ', { ...options, continued: true });
+      wrapper.wrap('Ann\nCity: ', { ...options, continued: true });
+      wrapper.wrap('Oslo\nEnd', options);
+      expect(starts).toEqual(expected);
+    },
+  );
+
   test('indentAllLines keeps the indent when the text is continued', () => {
     const geometry = [];
     const line = document._line;
