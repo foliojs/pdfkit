@@ -204,8 +204,8 @@ Here is the output:
 
 ![5]()
 
-Note that the `center` and `right` alignments are not applied to `continued` text as a whole:
-each segment is aligned on its own, so the segments of a line can overlap.
+With the `center` and `right` alignments, the segments that share a line are aligned together,
+as one piece of text. A segment with another `align` than the one before it is placed on its own.
 
 ## Fonts
 
