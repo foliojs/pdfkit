@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix the minus sign (U+2212) disappearing in the standard fonts. WinAnsi has no such character, so it was drawn as `.notdef` with no width, and a negative number formatted by `toLocaleString('sv-SE')`, `'nb-NO'`, `'fi-FI'` or another locale that writes it, such as `−1 250,00`, came out as `1 250,00`. It is now drawn as the hyphen
 - Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
 - Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
 - Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments

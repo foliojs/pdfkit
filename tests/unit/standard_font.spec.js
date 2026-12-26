@@ -20,6 +20,13 @@ describe('standard fonts - hyphens and spaces outside WinAnsi', () => {
     expect(positions[1].advanceWidth).toBe(333);
   });
 
+  test('minus sign becomes a hyphen', () => {
+    // toLocaleString('sv-SE') and other locales write negative numbers with it
+    const { encoded, positions } = encode('\u22125');
+    expect(encoded).toEqual(['2d', '35']);
+    expect(positions[0].advanceWidth).toBe(333);
+  });
+
   test('characters WinAnsi can encode stay the same', () => {
     expect(encode('a\u20ac\u2014\u00e9').encoded).toEqual([
       '61',
