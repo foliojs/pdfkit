@@ -1,6 +1,12 @@
 import PDFDocument from '../../lib/document';
 import { vi } from 'vitest';
-import { collectPdf, logData, parseTextStreams } from './helpers';
+import {
+  collectPdf,
+  logData,
+  missingObjects,
+  parseTextStreams,
+  renderPdf,
+} from './helpers';
 
 describe('Text', () => {
   let document;
@@ -1221,4 +1227,280 @@ describe('Symbol and ZapfDingbats vertical metrics - #333', () => {
       );
     },
   );
+});
+
+describe('centered and right-aligned continued text - #240', () => {
+  const width = 300;
+  const sentence = 'The quick brown fox jumps over the lazy dog and runs';
+
+  const newDocument = () =>
+    new PDFDocument({ compress: false }).font('Helvetica', 12);
+
+  // the points, in page space, that text objects and path lines start at
+  const points = (doc, operator = 'Tm') => {
+    let ctm = [1, 0, 0, 1, 0, 0];
+    const stack = [];
+    const found = [];
+    const lines = doc.page.content.buffer
+      .map((chunk) => Buffer.from(chunk).toString('binary'))
+      .join('')
+      .split('\n');
+    for (const line of lines) {
+      const tokens = line.split(' ');
+      const op = tokens.pop();
+      const values = tokens.map(Number);
+      const [a, b, c, d, e, f] = ctm;
+      if (op === 'q') stack.push(ctm);
+      else if (op === 'Q') ctm = stack.pop();
+      else if (op === 'cm') {
+        const [g, h, i, j, k, l] = values;
+        ctm = [
+          a * g + c * h,
+          b * g + d * h,
+          a * i + c * j,
+          b * i + d * j,
+          a * k + c * l + e,
+          b * k + d * l + f,
+        ];
+      } else if (op === operator) {
+        const [x, y] = values.slice(-2);
+        found.push({ x: a * x + c * y + e, y: b * x + d * y + f });
+      }
+    }
+    return found;
+  };
+
+  const lineStarts = (doc) => {
+    const starts = new Map();
+    for (const { x, y } of points(doc)) {
+      const key = y.toFixed(2);
+      starts.set(key, Math.min(x, starts.get(key) ?? Infinity));
+    }
+    return [...starts.values()];
+  };
+
+  const write = (doc, pieces, options) => {
+    pieces.forEach((piece, i) => {
+      const continued = i < pieces.length - 1;
+      doc.text(piece, { width, ...options, continued });
+    });
+    return doc;
+  };
+
+  const expectClose = (actual, expected) => {
+    expect(actual.length).toBe(expected.length);
+    actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 2));
+  };
+
+  describe.each(['center', 'right'])('align %s', (align) => {
+    test.each([
+      ['two pieces', ['Normal ', 'Overlapping'], {}],
+      ['three pieces', ['One ', 'two ', 'three'], {}],
+      ['a piece of only a space', ['One', ' ', 'two'], {}],
+      ['a first piece that wraps', [`${sentence} and `, 'some more'], {}],
+      [
+        'a second piece that wraps',
+        ['Start of it, ', `and then ${sentence} ${sentence}`],
+        {},
+      ],
+      ['an indent', ['Normal ', 'Overlapping'], { indent: 30 }],
+      [
+        'character spacing',
+        ['Normal ', 'Overlapping'],
+        { characterSpacing: 2 },
+      ],
+      ['word spacing', ['One two ', 'three four'], { wordSpacing: 4 }],
+      [
+        'horizontal scaling',
+        ['Normal ', 'Overlapping'],
+        { horizontalScaling: 70 },
+      ],
+    ])('places %s like one call', (_, pieces, options) => {
+      const whole = write(newDocument(), [pieces.join('')], {
+        align,
+        ...options,
+      });
+      const split = write(newDocument(), pieces, { align, ...options });
+
+      expectClose(lineStarts(split), lineStarts(whole));
+    });
+
+    test('puts pieces of different fonts and sizes next to each other', () => {
+      const doc = newDocument();
+      const first = doc.widthOfString('Big ');
+      doc.text('Big ', { width, align, continued: true });
+      doc.font('Helvetica-Bold', 20);
+      const second = doc.widthOfString('bold');
+      doc.text('bold');
+
+      const rest = width - first - second;
+      const start = 72 + (align === 'right' ? rest : rest / 2);
+      expectClose(
+        points(doc).map(({ x }) => x),
+        [start, start + first],
+      );
+    });
+
+    test('leaves a line alone when the next piece does not fit on it', () => {
+      const alone = write(newDocument(), ['A line of text '], { align });
+      const split = write(
+        newDocument(),
+        ['A line of text ', 'Pneumonoultramicroscopicsilicovolcanoconiosis'],
+        { align },
+      );
+
+      expect(points(split)[0].x).toBeCloseTo(points(alone)[0].x, 2);
+    });
+
+    test('moves underlines with the text', () => {
+      const doc = write(newDocument(), ['Normal ', 'Overlapping'], {
+        align,
+        underline: true,
+      });
+
+      expectClose(
+        points(doc, 'm').map(({ x }) => x),
+        points(doc).map(({ x }) => x),
+      );
+    });
+
+    test.each([
+      ['no transformation', (doc) => doc, {}],
+      ['a scaled document', (doc) => doc.scale(0.8), {}],
+      ['a rotated document', (doc) => doc.rotate(10), {}],
+      ['the rotation option', (doc) => doc, { rotation: 30 }],
+      ['rotation and indent', (doc) => doc, { rotation: 90, indent: 17.3 }],
+    ])('moves link boxes with %s', (_, transform, options) => {
+      const rects = (pieces) => {
+        const doc = transform(newDocument());
+        write(doc, pieces, {
+          align,
+          link: 'https://example.com',
+          ...options,
+        });
+        return doc.page.annotations.map((ref) => ref.data.Rect);
+      };
+      const [whole] = rects(['Normal is Overlapping']);
+      const parts = rects(['Normal ', 'is ', 'Overlapping']);
+
+      expectClose(
+        [0, 1].map((i) => Math.min(...parts.map((rect) => rect[i]))),
+        whole.slice(0, 2),
+      );
+      expectClose(
+        [2, 3].map((i) => Math.max(...parts.map((rect) => rect[i]))),
+        whole.slice(2),
+      );
+    });
+
+    test('moves goTo boxes and named destinations', () => {
+      const doc = newDocument();
+      doc.text('Normal ', {
+        width,
+        align,
+        continued: true,
+        goTo: 'there',
+        destination: 'here',
+      });
+      doc.text('Overlapping', { goTo: null });
+
+      const [{ x }] = points(doc);
+      const whole = write(newDocument(), ['Normal Overlapping'], { align });
+      expect(x).toBeCloseTo(points(whole)[0].x, 2);
+      const [annotation] = doc.page.annotations;
+      expect(annotation.data.Rect[0]).toBeCloseTo(x, 2);
+      expect(doc._root.data.Names.data.Dests.get('here')[2]).toBeCloseTo(x, 2);
+    });
+
+    test.each([false, true])(
+      'finishes a document with an unfinished chain, compress %s',
+      async (compress) => {
+        const doc = new PDFDocument({ compress });
+        doc.text('Never ', {
+          align,
+          continued: true,
+          link: 'https://example.com',
+        });
+        doc.text('finished ', { continued: true });
+        const pdf = (await renderPdf(doc)).toString('binary');
+
+        expect(missingObjects(pdf)).toEqual([]);
+      },
+    );
+
+    test('finishes a document with a link on a page that has ended', async () => {
+      const doc = new PDFDocument({ bufferPages: true });
+      doc.flushPages();
+      doc.text('Late ', {
+        align,
+        continued: true,
+        link: 'https://example.com',
+      });
+
+      await expect(renderPdf(doc)).resolves.toBeDefined();
+    });
+
+    test('closes the graphics state of a piece that throws', () => {
+      const doc = newDocument();
+      const draw = () =>
+        doc.text('Broken ', { width, align, continued: true, link: 99 });
+
+      expect(draw).toThrow();
+      const operators = Buffer.concat(doc.page.content.buffer)
+        .toString('binary')
+        .split('\n');
+      expect(operators.filter((operator) => operator === 'Q').length).toBe(
+        operators.filter((operator) => operator === 'q').length,
+      );
+      doc.link(0, 0, 10, 10, 'https://example.com');
+      expect(doc.page.openAnnotations).toEqual([]);
+    });
+
+    test('does not move a line left on the page before', () => {
+      const doc = new PDFDocument({ compress: false, bufferPages: true });
+      doc.text('Before the break ', { width, align, continued: true });
+      const before = points(doc);
+      const firstPage = doc.page;
+      doc.addPage();
+      doc.text('after it', 72, 72);
+
+      const secondPage = doc.page;
+      doc.page = firstPage;
+      expect(points(doc)).toEqual(before);
+      doc.page = secondPage;
+    });
+
+    test('does not move a line for text placed on another', () => {
+      const doc = newDocument();
+      doc.text('First ', { width, align, continued: true });
+      const [before] = points(doc);
+      doc.text('second', 72, 200, { continued: true });
+      doc.text('third', 200, 200);
+
+      expect(points(doc)[0]).toEqual(before);
+    });
+  });
+
+  test.each([
+    [['left', 'right']],
+    [['left', 'center', 'right']],
+    [['center', 'left', 'center']],
+  ])('spreads pieces aligned %j over one line', (aligns) => {
+    const doc = newDocument();
+    const expected = [];
+    let used = 0;
+    aligns.forEach((align, i) => {
+      const piece = `piece${i} `;
+      const rest = width - used - doc.widthOfString(piece.trim());
+      const share = { left: 0, center: rest / 2, right: rest };
+      expected.push(72 + used + share[align]);
+      used += doc.widthOfString(piece);
+      doc.text(piece, { width, align, continued: i < aligns.length - 1 });
+    });
+
+    expectClose(
+      points(doc).map(({ x }) => x),
+      expected,
+    );
+  });
 });
