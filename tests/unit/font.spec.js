@@ -497,6 +497,46 @@ describe('font name collision', () => {
   });
 });
 
+describe('registered font files', () => {
+  test('a font file is not parsed for every cell when tables restore it', () => {
+    const doc = new PDFDocument({ font: null });
+    doc.registerFont('Body', 'tests/fonts/Roboto-Regular.ttf');
+    doc.font('Body');
+    const font = doc._font;
+    const open = vi.spyOn(PDFFontFactory, 'open');
+
+    doc.table({
+      data: [
+        ['a', 'b', 'c'],
+        ['d', 'e', 'f'],
+      ],
+    });
+
+    // tables restore the font by its path, which is not known yet
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(doc._font).toBe(font);
+    open.mockRestore();
+  });
+
+  test('names registered for the same file share one embedded font', () => {
+    const doc = new PDFDocument({ font: null });
+    doc.registerFont('Body', 'tests/fonts/Roboto-Regular.ttf');
+    doc.registerFont('Note', 'tests/fonts/Roboto-Regular.ttf');
+    const open = vi.spyOn(PDFFontFactory, 'open');
+
+    doc.font('Body').text('Body');
+    const font = doc._font;
+    doc.font('Note').text('Note');
+    doc.font('Body').font('Note');
+
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(doc._font).toBe(font);
+    open.mockRestore();
+
+    expect(collectPdf(doc).match(/\/FontFile2 /g)).toHaveLength(1);
+  });
+});
+
 describe('binary font sources', () => {
   const data = () =>
     new Uint8Array(readFileSync('tests/fonts/Roboto-Regular.ttf'));
