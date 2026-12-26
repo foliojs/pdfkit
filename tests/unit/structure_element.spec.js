@@ -178,5 +178,125 @@ describe('PDFStructureElement', () => {
         `endobj`,
       ]);
     });
+
+    test('keeps Layout and Table attributes separate when bbox and scope are both set', () => {
+      const docData = logData(document);
+
+      document.addStructure(
+        document.struct('TH', {
+          bbox: [100, 150, 200, 250],
+          scope: 'Column',
+        }),
+      );
+
+      document.end();
+
+      expect(docData).toContainChunk([
+        `8 0 obj`,
+        `<<
+/S /TH
+/A [<<
+/O /Layout
+/Placement /Block
+/BBox [100 542 200 642]
+>> <<
+/O /Table
+/Scope /Column
+>>]
+/P 9 0 R
+/K []
+>>`,
+        `endobj`,
+      ]);
+    });
+
+    test('keeps Layout and Table attributes separate when placement and scope are both set', () => {
+      const docData = logData(document);
+
+      document.addStructure(
+        document.struct('TH', {
+          placement: 'Inline',
+          scope: 'Row',
+        }),
+      );
+
+      document.end();
+
+      expect(docData).toContainChunk([
+        `8 0 obj`,
+        `<<
+/S /TH
+/A [<<
+/O /Layout
+/Placement /Inline
+>> <<
+/O /Table
+/Scope /Row
+>>]
+/P 9 0 R
+/K []
+>>`,
+        `endobj`,
+      ]);
+    });
+
+    test('keeps Layout and Table attributes separate when bbox, placement, and scope are all set', () => {
+      const docData = logData(document);
+
+      document.addStructure(
+        document.struct('TH', {
+          bbox: [100, 150, 200, 250],
+          placement: 'Inline',
+          scope: 'Both',
+        }),
+      );
+
+      document.end();
+
+      expect(docData).toContainChunk([
+        `8 0 obj`,
+        `<<
+/S /TH
+/A [<<
+/O /Layout
+/Placement /Inline
+/BBox [100 542 200 642]
+>> <<
+/O /Table
+/Scope /Both
+>>]
+/P 9 0 R
+/K []
+>>`,
+        `endobj`,
+      ]);
+    });
+
+    test('emits only Table attributes when scope is set with an invalid bbox', () => {
+      const docData = logData(document);
+
+      document.addStructure(
+        document.struct('TH', {
+          bbox: [100, 150],
+          scope: 'Column',
+        }),
+      );
+
+      document.end();
+
+      expect(docData).toContainChunk([
+        `8 0 obj`,
+        `<<
+/S /TH
+/A <<
+/O /Table
+/Scope /Column
+>>
+/P 9 0 R
+/K []
+>>`,
+        `endobj`,
+      ]);
+    });
   });
 });
