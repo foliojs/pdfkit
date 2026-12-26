@@ -2,6 +2,9 @@
 
 ### Unreleased
 
+- Fix a structured table throwing when a cell background or border color is a spot color
+- Fix a spot color named like a CSS color, such as `Gold` or `Silver`, being painted with the CSS RGB color instead of the registered spot color
+- Fix two spot colors getting the same color space name after one of them was redefined with `addSpotColor()`, so both painted with the same ink on a page
 - Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
 - Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
 - Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments
