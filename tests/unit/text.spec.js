@@ -715,6 +715,45 @@ Q
       expect(drawnTexts(docData).join('')).not.toContain('X');
     });
 
+    test('a continued measurement does not swallow the next text call', () => {
+      const docData = logData(document);
+
+      document.heightOfString('X', { continued: true });
+      document.text('visible');
+      document.end();
+
+      expect(drawnTexts(docData)).toEqual(['visible']);
+    });
+
+    test.each([false, true])(
+      'measuring with continued: %s preserves the current line',
+      (continued) => {
+        const docData = logData(document);
+        const nextX = document.widthOfString('abc');
+
+        document.text('abc', 0, 0, { continued: true });
+        document.heightOfString('X', { continued });
+        document.text('def');
+        document.end();
+
+        expect(drawnTexts(docData)).toEqual(['abc', 'def']);
+        expect(docData).toContainText({ text: 'def', x: nextX });
+      },
+    );
+
+    test.each([false, true])(
+      'measures the space left on a continued line with continued: %s',
+      (continued) => {
+        document.text('abcdefgh', 10, 10, { width: 60, continued: true });
+        const y = document.y;
+        const height = document.heightOfString('foobar', { continued });
+
+        document.text('foobar', { continued });
+
+        expect(height).toBeCloseTo(document.y - y);
+      },
+    );
+
     test('with the continued option still draws the next text call', () => {
       const docData = logData(document);
 
