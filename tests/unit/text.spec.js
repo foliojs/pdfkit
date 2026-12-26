@@ -1440,6 +1440,22 @@ describe('centered and right-aligned continued text - #240', () => {
       await expect(renderPdf(doc)).resolves.toBeDefined();
     });
 
+    test('closes the graphics state of a piece that throws', () => {
+      const doc = newDocument();
+      const draw = () =>
+        doc.text('Broken ', { width, align, continued: true, link: 99 });
+
+      expect(draw).toThrow();
+      const operators = Buffer.concat(doc.page.content.buffer)
+        .toString('binary')
+        .split('\n');
+      expect(operators.filter((operator) => operator === 'Q').length).toBe(
+        operators.filter((operator) => operator === 'q').length,
+      );
+      doc.link(0, 0, 10, 10, 'https://example.com');
+      expect(doc.page.openAnnotations).toEqual([]);
+    });
+
     test('does not move a line left on the page before', () => {
       const doc = new PDFDocument({ compress: false, bufferPages: true });
       doc.text('Before the break ', { width, align, continued: true });
