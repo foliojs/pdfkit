@@ -1394,6 +1394,16 @@ describe('centered and right-aligned continued text - #240', () => {
         ['Normal ', 'Overlapping'],
         { horizontalScaling: 70 },
       ],
+      [
+        'horizontal scaling with spacing',
+        ['One two ', 'three four'],
+        { horizontalScaling: 50, characterSpacing: 2, wordSpacing: 4 },
+      ],
+      [
+        'horizontal scaling on lines that wrap',
+        ['Start of it, ', `and then ${sentence}`],
+        { horizontalScaling: 150, characterSpacing: 2 },
+      ],
     ])('places %s like one call', (_, pieces, options) => {
       const whole = write(newDocument(), [pieces.join('')], {
         align,
@@ -1411,6 +1421,23 @@ describe('centered and right-aligned continued text - #240', () => {
       doc.font('Helvetica-Bold', 20);
       const second = doc.widthOfString('bold');
       doc.text('bold');
+
+      const rest = width - first - second;
+      const start = 72 + (align === 'right' ? rest : rest / 2);
+      expectClose(
+        points(doc).map(({ x }) => x),
+        [start, start + first],
+      );
+    });
+
+    test('puts pieces of different scaling next to each other', () => {
+      const doc = newDocument();
+      const wide = { horizontalScaling: 150 };
+      const narrow = { horizontalScaling: 50 };
+      const first = doc.widthOfString('Wide ', wide);
+      const second = doc.widthOfString('narrow', narrow);
+      doc.text('Wide ', { width, align, continued: true, ...wide });
+      doc.text('narrow', narrow);
 
       const rest = width - first - second;
       const start = 72 + (align === 'right' ? rest : rest / 2);
