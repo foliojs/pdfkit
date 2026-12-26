@@ -62,6 +62,32 @@ describe('table', () => {
     expect(add).toHaveBeenCalledWith('cell', 'XYZ', 72, 72, null);
   });
 
+  test.each([
+    [200, 100, 45],
+    [200, 100, 30],
+    [100, 200, 60],
+    [200, 100, 120],
+    [200, 100, 315],
+    [200, 100, 360],
+    [200, 100, -90],
+    [100, 100, 45],
+  ])('text in a %d x %d cell rotated by %d fits', (width, height, rotation) => {
+    const document = new PDFDocument();
+    const text = 'Lorem ipsum dolor sit amet '.repeat(20);
+    const spy = vi.spyOn(document, 'text');
+    document.table({
+      columnStyles: [width],
+      rowStyles: [height],
+      defaultStyle: { padding: 0, textOptions: { rotation } },
+      data: [[text]],
+    });
+
+    const bounds = document.boundsOfString(text, 0, 0, spy.mock.calls[0][3]);
+    expect(bounds.width).toBeLessThanOrEqual(width);
+    expect(bounds.height).toBeLessThanOrEqual(height);
+    expect(bounds.width * bounds.height).toBeGreaterThan(5000);
+  });
+
   describe('font resolution across style levels', () => {
     const REGULAR = 'tests/fonts/Roboto-Regular.ttf';
     const MEDIUM = 'tests/fonts/Roboto-Medium.ttf';
