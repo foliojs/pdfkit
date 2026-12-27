@@ -120,11 +120,11 @@ describe('color', function () {
     doc.end();
 
     const pdf = data.join('\n');
-    expect(pdf).toContain('/Multiply gs\n/ColorDodge gs\n');
+    expect(pdf).toContain('/Gs1 gs\n/Gs2 gs\n');
     expect(pdf).toContain(
       '/ExtGState <<\n' +
-        '/Multiply <<\n/Type /ExtGState\n/BM /Multiply\n>>\n' +
-        '/ColorDodge <<\n/Type /ExtGState\n/BM /ColorDodge\n>>\n' +
+        '/Gs1 <<\n/Type /ExtGState\n/BM /Multiply\n>>\n' +
+        '/Gs2 <<\n/Type /ExtGState\n/BM /ColorDodge\n>>\n' +
         '>>',
     );
   });

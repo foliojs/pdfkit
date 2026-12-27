@@ -181,9 +181,11 @@ setting the `fillOpacity` and `strokeOpacity`. Finally, the `opacity` method
 is a convenience method that sets both the fill and stroke opacity to the same
 value.
 
-The `blendMode` method sets how what you draw next mixes with what is below it, until the
-next `blendMode`, `restore` or page. It takes the names of the CSS `mix-blend-mode`
-property. With `multiply`, the white of a scanned stamp does not hide the text below it:
+The `blendMode` method sets how what you draw next mixes with what is below it. It takes
+the CSS names of the 16 PDF blend modes, such as `multiply` or `color-dodge`, and needs
+`pdfVersion: '1.4'` or higher. Like the opacity, the mode is part of what `save` and
+`restore` handle, and a new page starts with `normal`. With `multiply`, the white of a
+scanned stamp does not hide the text below it:
 
     doc.save()
        .blendMode('multiply')
