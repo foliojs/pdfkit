@@ -1,5 +1,4 @@
 import { babel } from '@rollup/plugin-babel';
-import commonjs from '@rollup/plugin-commonjs';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import asset from './tools/asset-plugin.mjs';
 import binary from './tools/binary-plugin.mjs';
@@ -143,7 +142,7 @@ export default [
       name: 'PDFDocument',
       exports: 'default',
     },
-    plugins: browserPlugins(commonjs()),
+    plugins: browserPlugins(),
   },
   // Experimental helpers for collecting document output.
   {
