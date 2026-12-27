@@ -62,6 +62,46 @@ describe('table', () => {
     expect(add).toHaveBeenCalledWith('cell', 'XYZ', 72, 72, null);
   });
 
+  describe('borderColor', () => {
+    const drawBorder = (borderColor) => {
+      const document = new PDFDocument({ compress: false });
+      document.table({
+        columnStyles: [100],
+        rowStyles: [50],
+        data: [[{ borderColor }]],
+      });
+      return collectPdf(document)
+        .split('\n')
+        .filter((line) => / (SCN|re|m|l)$/.test(line));
+    };
+
+    test('colors each side of a border with equal widths', () => {
+      expect(drawBorder({ top: 'red', right: 'lime', bottom: 'blue' })).toEqual(
+        [
+          '72 72 m',
+          '1 0 0 SCN',
+          '172 72 l',
+          '172 72 m',
+          '0 1 0 SCN',
+          '172 122 l',
+          '172 122 m',
+          '0 0 1 SCN',
+          '72 122 l',
+          '72 122 m',
+          '0 0 0 SCN',
+          '72 72 l',
+        ],
+      );
+    });
+
+    test.each([
+      ['a name', 'red'],
+      ['an array for each side', Array(4).fill([255, 0, 0])],
+    ])('draws one rectangle for the same color given as %s', (_, color) => {
+      expect(drawBorder(color)).toEqual(['1 0 0 SCN', '72 72 100 50 re']);
+    });
+  });
+
   describe('font resolution across style levels', () => {
     const REGULAR = 'tests/fonts/Roboto-Regular.ttf';
     const MEDIUM = 'tests/fonts/Roboto-Medium.ttf';
