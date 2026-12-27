@@ -75,4 +75,46 @@ describe('Document trailer', () => {
 >>`,
     ]);
   });
+
+  describe('XYZ destinations', () => {
+    test.each([
+      ['translate()', (doc) => doc.translate(50, 300), '60 472 null'],
+      ['scale()', (doc) => doc.scale(2), '20 752 null'],
+      ['rotate()', (doc) => doc.rotate(90), '-20 782 null'],
+    ])('follow %s', (_name, transform, position) => {
+      const docData = logData(document);
+      transform(document);
+      document.addNamedDestination('LINK', 'XYZ', 10, 20, null);
+      document.end();
+
+      expect(docData.join('\n')).toContain(`(LINK) [7 0 R /XYZ ${position}]`);
+    });
+
+    test('keep a left or top that is not set', () => {
+      const docData = logData(document);
+      document.translate(50, 300);
+      document.addNamedDestination('LEFT', 'XYZ', 10, null, null);
+      document.addNamedDestination('TOP', 'XYZ', undefined, 20, null);
+      document.end();
+
+      const data = docData.join('\n');
+      expect(data).toContain('(LEFT) [7 0 R /XYZ 60 null null]');
+      expect(data).toContain('(TOP) [7 0 R /XYZ null 472 null]');
+    });
+
+    test('go to text and images drawn with a transformation', () => {
+      const docData = logData(document);
+      document.save().translate(50, 300);
+      document.text('target', 10, 20, { destination: 'TEXT' });
+      document.image('tests/images/bee.png', 10, 40, { destination: 'IMAGE' });
+      document.restore();
+      document.text('target', 10, 20, { destination: 'AFTER' });
+      document.end();
+
+      const data = docData.join('\n');
+      expect(data).toContain('(TEXT) [7 0 R /XYZ 60 472 null]');
+      expect(data).toContain('(IMAGE) [7 0 R /XYZ 60 452 null]');
+      expect(data).toContain('(AFTER) [7 0 R /XYZ 10 772 null]');
+    });
+  });
 });

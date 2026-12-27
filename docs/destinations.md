@@ -33,10 +33,10 @@ Each destination type takes a fixed, positional parameter list:
 | `FitBH` | `top` |
 | `FitBV` | `left` |
 
-`XYZ` is the only type whose vertical coordinate is converted: give its `top` measured
-from the top of the page, as everywhere else in PDFKit. The others are written through
-unchanged, so `FitH` and `FitBH`'s `top`, and `FitR`'s `bottom` and `top`, are measured
-from the bottom of the page.
+`XYZ` is the only type whose coordinates are converted: give its `left` and `top` measured
+from the top left of the page, as everywhere else in PDFKit. They follow `translate()`,
+`scale()` and `rotate()`. The others are written through unchanged, so `FitH` and `FitBH`'s
+`top`, and `FitR`'s `bottom` and `top`, are measured from the bottom of the page.
 
 A destination carrying more parameters than its type takes is not valid; `FitR` must
 carry all four, and `XYZ` at least `left` and `top`. For `XYZ`, `FitH`, `FitV`, `FitBH`
