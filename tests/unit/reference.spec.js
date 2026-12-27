@@ -73,4 +73,39 @@ describe('PDFReference', () => {
       'endobj',
     ]);
   });
+
+  test('written data of reference with empty uncompressed data', () => {
+    const docData = logData(document);
+    const ref = new PDFReference(document, 1);
+    ref.compress = false;
+    ref.end(new Uint8Array(0));
+
+    expect(docData).toContainChunk([
+      '1 0 obj',
+      `<<
+/Length 0
+>>`,
+      'stream',
+      '\nendstream',
+      'endobj',
+    ]);
+  });
+
+  test('written data of reference ended with an empty string', () => {
+    const docData = logData(document);
+    const ref = new PDFReference(document, 1);
+    ref.compress = false;
+    ref.end('');
+
+    expect(docData).toContainChunk([
+      '1 0 obj',
+      `<<
+/Length 1
+>>`,
+      'stream',
+      Buffer.from('\n'),
+      '\nendstream',
+      'endobj',
+    ]);
+  });
 });
