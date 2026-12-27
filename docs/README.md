@@ -7,11 +7,10 @@ Both the website and the PDF guide are generated from the Markdown files
 in this directory. Just run `npm run docs` to generate them.
 
 The examples are actually run when generating the PDF in order to show the results inline.
-The `generate.js` file in this directory is actually quite short.  It parses the markdown files into a 
-tree structure using [markdown-js](https://github.com/evilstreak/markdown-js), syntax highlights the code
-examples using [codemirror](https://github.com/marijnh/codemirror), compiles and runs the code examples and puts the results
-inline, and generates the PDF using PDFKit. You can read the generator script source code to get a feeling for 
-how you might do something slightly more complex than the guide itself shows.
+The `generate.js` file in this directory is actually quite short. It parses the markdown files into a 
+tree structure using `markdown-it`, syntax highlights the code examples using `@lezer/highlight`, 
+compiles and runs the code examples and puts the results inline, and generates the PDF using PDFKit. 
+You can read the generator script source code to get a feeling for how you might do something slightly more complex than the guide itself shows.
 
 The markdown syntax used is pretty much standard, with a couple tweaks.
 

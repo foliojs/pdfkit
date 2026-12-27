@@ -2,6 +2,9 @@
 
 ### Unreleased
 
+- Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
+- Fix empty streams dropping `stream`/`endstream` and producing invalid PDF objects. An uncompressed 0-byte stream (such as an empty file attached with `compress: false`, including with RC4 encryption or `objectStreams: true`) wrote `/Length 0` with no `stream`/`endstream`, so viewers like pdf.js rejected the attachment, and `PDFReference.end('')` (such as an empty tiling pattern stream) skipped writing a stream altogether
+- Fix wrapping, alignment and justification of text with `horizontalScaling`
 - Fix dead links to URLs with non-ASCII characters, such as `https://de.wikipedia.org/wiki/Köln`. The URL was written as UTF-16, where ISO 32000-1, 12.6.4.7 requires 7-bit ASCII. These characters are now percent-encoded, and the rest of the URL is kept as it is
 - Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
 - Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
@@ -9,6 +12,7 @@
 - Fix missing outline `/Count` entries
 - Fix transparency masks for indexed PNGs with packed palette indices (#1638).
 - Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
+- Optimize `doc.table()` with fonts registered from a file
 - Fix text that follows a text in columns being drawn over the columns. It now starts below the tallest column, or on the next page when the columns reach the bottom of the page. Fixes #266
 - Fix `widthOfString('')` returning the negative of the character spacing. Empty text now measures zero with either positive or negative spacing.
 - Honor `lineBreak: false` when a `width` is set. An `ellipsis` can now truncate a single line without a `height` (#1439)
@@ -51,6 +55,7 @@
 - Write numeric form values and defaults as PDF text strings so viewers can display and reset them
 - Add an `onPageAdded` document option, a function called with the document each time a page is added, including the automatic first page that a `pageAdded` listener attached after construction would miss. Fixes #1529
 - Fix smooth curves (`S`, `T`) in SVG paths reflecting the control point of an arc or of a curve of the other kind. As the SVG spec says, they now start from the current point there. An arc with a zero radius is now drawn as a straight line instead of nothing
+- Fix interlaced grayscale and RGB PNGs with a transparent color being drawn scrambled
 
 ### [v0.21.0] - 2026-11-19
 
