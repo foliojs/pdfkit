@@ -50,6 +50,47 @@ describe('table', () => {
     expect(lines.map((line) => line.text)).toEqual(['aaa', 'bbb']);
   });
 
+  test.each([
+    ['left', {}],
+    ['center', {}],
+    ['right', {}],
+    ['justify', {}],
+    ['left', { characterSpacing: 1 }],
+    ['center', { characterSpacing: 1 }],
+    ['right', { wordSpacing: 3 }],
+    ['justify', { wordSpacing: 3 }],
+    ['left', { indent: 20 }],
+    ['left', { columns: 2, columnGap: 10 }],
+    ['right', { width: 80 }],
+  ])('%s aligned cell text with %j is drawn like text()', (align, options) => {
+    const text = 'A well-known state-of-the-art text in one small cell';
+    const draw = (fn) => {
+      const document = new PDFDocument({ compress: false });
+      fn(document);
+      return parseTextStreams(collectPdf(document)).map((line) => ({
+        ...line,
+        x: line.x.toFixed(3),
+        y: line.y.toFixed(3),
+      }));
+    };
+
+    // a narrower box is aligned in the cell as a whole
+    const x = align === 'right' ? 172 - (options.width ?? 100) : 72;
+    const expected = draw((document) =>
+      document.text(text, x, 72, { width: 100, align, ...options }),
+    );
+    expect(expected.length).toBeGreaterThan(1);
+    expect(
+      draw((document) =>
+        document.table({
+          columnStyles: [100],
+          defaultStyle: { padding: 0, border: 0 },
+          data: [[{ text, align: { x: align }, textOptions: options }]],
+        }),
+      ),
+    ).toEqual(expected);
+  });
+
   test('a cell destination stays on the first line of wrapped text', () => {
     const document = new PDFDocument();
     const add = vi.spyOn(document, 'addNamedDestination');
