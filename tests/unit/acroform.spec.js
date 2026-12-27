@@ -593,6 +593,24 @@ describe('acroform', () => {
     expect(docData).toContainChunk(expected);
   });
 
+  test('writes arrays of choices and values as text strings', () => {
+    doc.initForm();
+    const docData = logData(doc);
+    const value = ['New York', 'Paris'];
+    doc.formList('city', 10, 10, 100, 60, {
+      select: [['New York', 'New York City'], 'Paris'],
+      multiSelect: true,
+      value,
+      defaultValue: [1],
+    });
+
+    const written = docData.join('\n');
+    expect(written).toContain('/Opt [[(New York) (New York City)] (Paris)]');
+    expect(written).toContain('/V [(New York) (Paris)]');
+    expect(written).toContain('/DV [(1)]');
+    expect(value).toEqual(['New York', 'Paris']);
+  });
+
   test('toggleToOffButton keeps a selected radio button from turning off', () => {
     doc.initForm();
     const docData = logData(doc);
