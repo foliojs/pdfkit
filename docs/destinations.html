@@ -13,6 +13,9 @@ doc.addNamedDestination('LINK', 'XYZ', 36, 36, 50);
 // Insert anchor for this text
 doc.text('End of paragraph', { destination: 'ENDP' });
 </code></pre>
+<p>The <code>destination</code> option points to the first non-empty line of text, even if the
+text continues onto another page. For a list it points to the text of the
+first item, after the bullet or number.</p>
 <p>Each destination type takes a fixed, positional parameter list:</p>
 <table>
 <thead>

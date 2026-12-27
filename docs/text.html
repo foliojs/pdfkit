@@ -30,6 +30,8 @@ By default it will wrap to the page margin, but the <code>width</code> option al
 you to set a different width the text should be wrapped to.
 If you set the <code>height</code> option, the text will be clipped to the number of
 lines that can fit in that height.</p>
+<p>To fit text on one line, set <code>lineBreak: false</code>, a <code>width</code>, and <code>ellipsis: true</code>.
+No <code>height</code> is needed. Without an ellipsis, the text can extend past the width.</p>
 <p>When line wrapping is enabled, you can choose a text justification. There are
 four options: <code>left</code> (the default), <code>center</code>, <code>right</code>, and <code>justify</code>. They
 work just as they do in your favorite word processor, but here is an example
@@ -85,7 +87,7 @@ below.</p>
 <li><code>indentAllLines</code> - wheter to indent all lines of a paragraph (<code>false</code> by default - indents only the first line)</li>
 <li><code>paragraphGap</code> - the amount of space between each paragraph of text</li>
 <li><code>lineGap</code> - the amount of space between each line of text</li>
-<li><code>wordSpacing</code> - the amount of space between each word in the text</li>
+<li><code>wordSpacing</code> - the amount of space between each word in the text. A negative value brings the words closer together</li>
 <li><code>characterSpacing</code> - the amount of space between each character in the text</li>
 <li><code>horizontalScaling</code> - ability to scale text horizontally (<code>100</code> percent by default)</li>
 <li><code>fill</code> - whether to fill the text (<code>true</code> by default)</li>

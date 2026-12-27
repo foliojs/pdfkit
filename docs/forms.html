@@ -44,7 +44,8 @@ from <code>parent</code>, which controls the form field hierarchy.</li>
 <li><code>readOnly</code> [<em>boolean</em>] - The user may not change the value of the field, and
 the field will not respond to mouse clicks. This is useful for fields that have
 computed values.</li>
-<li><code>value</code> [<em>number|string</em>] - The field's value.</li>
+<li><code>value</code> [<em>number|string|array</em>] - The field's value. A list field with
+<code>multiSelect</code> also takes an array of the selected choices.</li>
 <li><code>defaultValue</code> [<em>number|string</em>] - The default value to which the field
 reverts if a reset-form action is executed.</li>
 <li><code>alternateName</code> [<em>string</em>] - Alternate field name (<code>TU</code>), used as the field's
@@ -188,8 +189,10 @@ doc.formPushButton('btn1', 10, 200, 100, 30, opts);</p>
 <h2 id="radio_button_field_options">Radio Button Field Options</h2>
 <p>These options are accepted by <code>formRadioButton</code>:</p>
 <ul>
-<li><code>toggleToOffButton</code> [<em>boolean</em>] - Allows a selected radio button to be toggled
-off by clicking it again.</li>
+<li><code>toggleToOffButton</code> [<em>boolean</em>] - Keeps a selected radio button selected when
+it is clicked again, so it cannot be toggled off. This sets the
+<code>NoToggleToOff</code> field flag. Without it, viewers that honor the flag turn the
+selected button off when it is clicked again, leaving none selected.</li>
 </ul>
 <h2 id="checkbox_field_options">Checkbox Field Options</h2>
 <p><code>formCheckbox</code> accepts the common annotation options.</p>
@@ -201,13 +204,16 @@ options:</p>
 <li><code>required</code> [<em>boolean</em>] - The field must have a value by the time the form is submitted.</li>
 <li><code>noExport</code> [<em>boolean</em>] - The field will not be exported if a form is submitted.</li>
 <li><code>readOnly</code> [<em>boolean</em>] - The user may not change the value of the field.</li>
-<li><code>value</code> [<em>number|string</em>] - The field's value.</li>
+<li><code>value</code> [<em>number|string|array</em>] - The field's value. A list field with
+<code>multiSelect</code> also takes an array of the selected choices.</li>
 <li><code>defaultValue</code> [<em>number|string</em>] - The default value to which the field
 reverts if a reset-form action is executed.</li>
 <li><code>backgroundColor</code> - Field background color.</li>
 <li><code>borderColor</code> - Field border color.</li>
 <li><code>fontSize</code> [<em>number</em>] - Sets the font size used in the field appearance string.</li>
 </ul>
+<p>Numeric values and defaults in text and choice fields are stored as text. For example,
+<code>value: 0</code> and <code>value: '0'</code> set the same field value.</p>
 <h2 id="text_field_formatting">Text Field Formatting</h2>
 <p>When needing to format the text value of a Form Annotation, the following
 <code>options</code> are available. This will cause predefined document JavaScript actions
