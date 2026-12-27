@@ -472,6 +472,9 @@ Q
       ['center', { characterSpacing: 4 }, '182.628', '317.372'],
       ['center', { wordSpacing: 5 }, '205.628', '294.372'],
       ['right', { wordSpacing: 5 }, '361.256', '450'],
+      ['right', { horizontalScaling: 80 }, '387.00', '450'],
+      ['center', { horizontalScaling: 120 }, '202.75', '297.24'],
+      ['right', { horizontalScaling: 120, wordSpacing: 5 }, '343.50', '450'],
     ])('%s aligned text with %o', (align, spacing, start, end) => {
       const docData = logData(document);
 
@@ -493,6 +496,82 @@ Q
         ),
       ]);
     });
+
+    test.each([
+      ['wrapped', { width: 400 }],
+      ['lineBreak false', { lineBreak: false }],
+    ])(
+      'bounds of %s text with horizontalScaling and wordSpacing',
+      (_name, options) => {
+        const bounds = document.boundsOfString('Hello big world', 50, 50, {
+          ...options,
+          horizontalScaling: 80,
+          wordSpacing: 6,
+        });
+
+        // the glyphs and both word gaps are scaled to 80%
+        expect(bounds.width.toFixed(2)).toBe('72.60');
+      },
+    );
+
+    test.each([
+      { horizontalScaling: 50 },
+      { horizontalScaling: 150 },
+      { horizontalScaling: 50, characterSpacing: 4 },
+    ])('wraps text with %o at the given width', (options) => {
+      const bounds = document.boundsOfString(
+        'The quick brown fox jumps over the lazy dog while the five boxing wizards jump quickly',
+        50,
+        50,
+        { width: 200, ...options },
+      );
+
+      expect(bounds.width).toBeLessThanOrEqual(200);
+      expect(bounds.width).toBeGreaterThan(180);
+    });
+
+    test('horizontalScaling leaves the indent and the columns alone', () => {
+      const fragment = vi.spyOn(document, '_fragment');
+
+      document.text('aaa bbb', 50, 50, {
+        width: 120,
+        height: 14,
+        columns: 2,
+        columnGap: 20,
+        indent: 10,
+        horizontalScaling: 150,
+      });
+
+      // two 50pt columns with one line each
+      expect(fragment.mock.calls.map(([text, x]) => [text, x])).toEqual([
+        ['aaa', 60],
+        ['bbb', 120],
+      ]);
+    });
+
+    test('justified text with horizontalScaling fills the line', () => {
+      const docData = logData(document);
+      const text =
+        'The quick brown fox jumps over the lazy dog while the five boxing wizards jump quickly';
+      const options = {
+        width: 200,
+        align: 'justify',
+        underline: true,
+        horizontalScaling: 120,
+      };
+      const bounds = document.boundsOfString(text, 50, 50, options);
+
+      document.text(text, 50, 50, options);
+      document.end();
+
+      // the bounds also count the trailing space of the first line
+      expect(bounds.width.toFixed(2)).toBe('204.00');
+      expect(docData).toContainChunk([
+        'stream',
+        /50 [\d.]+ m\n250(\.00\d*)? [\d.]+ l/,
+      ]);
+    });
+
     test('with lineBreak whitespace a hyphenated word moves to the next line whole', () => {
       const lines = [];
       const line = document._line;
