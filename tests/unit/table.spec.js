@@ -18,6 +18,30 @@ describe('table', () => {
     expect(table._columnWidths.length).toBe(3);
   });
 
+  test.each([
+    [40, 40],
+    ['1in', 72],
+  ])(
+    'a single rowStyles value of %j sets every row height',
+    (value, height) => {
+      const table = new PDFDocument().table({ rowStyles: value });
+      table.row(['A', 'B']).row(['C', 'D']);
+      expect(table._rowHeights).toEqual([height, height]);
+    },
+  );
+
+  test.each([
+    [100, 100],
+    ['25%', 117],
+  ])(
+    'a single columnStyles value of %j sets every column width',
+    (value, width) => {
+      const table = new PDFDocument().table({ columnStyles: value });
+      table.row(['A', 'B']);
+      expect(table._columnWidths).toEqual([width, width]);
+    },
+  );
+
   test('kerned names fit their measured cell bounds - #1882', () => {
     const document = new PDFDocument({ compress: false }).font('Helvetica', 11);
     const names = [
