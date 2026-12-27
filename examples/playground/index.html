@@ -12,6 +12,10 @@
           <h1>PDFKit Playground</h1>
           <p>Edit the JavaScript to update the PDF preview.</p>
         </div>
+        <div class="example-controls">
+          <label for="examples">Examples</label>
+          <select id="examples"></select>
+        </div>
         <button id="assets-button" aria-haspopup="dialog">Assets (0)</button>
         <a
           class="github-link"
@@ -58,7 +62,7 @@
     <dialog id="assets-dialog" aria-labelledby="assets-heading">
       <form id="assets-form" novalidate>
         <h2 id="assets-heading">File assets</h2>
-        <p>Use each path in your code, for example <code>doc.image('logo.png')</code>. Assets clear on reload.</p>
+        <p>Use each path in your code, for example <code>doc.image('logo.png')</code>. Custom assets clear on reload. Example files are read-only.</p>
         <fieldset id="asset-fields">
           <div id="asset-rows"></div>
           <button type="button" id="add-asset">+ Add asset</button>

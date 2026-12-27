@@ -38,6 +38,7 @@ export async function applyAssets(current, rows, registerFile, signal) {
       } catch (error) {
         throw new Error(
           `Could not load "${path}" (${error.message}). Check the URL and the server's CORS settings.`,
+          { cause: error },
         );
       }
     }),
@@ -51,6 +52,52 @@ export async function applyAssets(current, rows, registerFile, signal) {
   return next;
 }
 
+// Example files temporarily shadow user files. Keep the original bytes so
+// switching back never depends on a second download.
+export function createAssetStore(registerFile) {
+  let user = new Map();
+  let bundled = new Map();
+  const bytes = new Map();
+
+  return {
+    get files() {
+      return new Map([...user, ...bundled]);
+    },
+    isBundled(path) {
+      return bundled.has(path);
+    },
+    async setExample(rows, signal) {
+      bundled = await applyAssets(
+        bundled,
+        rows,
+        (path, data) => {
+          registerFile(path, data ?? bytes.get(path));
+        },
+        signal,
+      );
+    },
+    async setUser(rows, signal) {
+      const draft = [...rows];
+      for (const path of bundled.keys()) {
+        if (rows.some((row) => row.path.trim() === path)) {
+          throw new Error(`"${path}" is provided by the current example.`);
+        }
+        if (user.has(path)) draft.push({ path, url: user.get(path) });
+      }
+      user = await applyAssets(
+        user,
+        draft,
+        (path, data) => {
+          if (data) bytes.set(path, data);
+          else bytes.delete(path);
+          registerFile(path, data);
+        },
+        signal,
+      );
+    },
+  };
+}
+
 export function setupAssets(registerFile, regenerate) {
   const button = document.querySelector('#assets-button');
   const dialog = document.querySelector('#assets-dialog');
@@ -60,7 +107,10 @@ export function setupAssets(registerFile, regenerate) {
   const template = document.querySelector('#asset-row');
   const error = document.querySelector('#asset-error');
   const apply = document.querySelector('#apply-assets');
-  let current = new Map();
+  const store = createAssetStore(registerFile);
+  function updateCount() {
+    button.textContent = `Assets (${store.files.size})`;
+  }
   let pending;
 
   function addRow(path = '', url = '') {
@@ -68,13 +118,20 @@ export function setupAssets(registerFile, regenerate) {
     const pathInput = row.querySelector('[name=path]');
     pathInput.value = path;
     row.querySelector('[name=url]').value = url;
-    row.querySelector('button').onclick = () => row.remove();
+    if (store.isBundled(path)) {
+      row.classList.add('bundled');
+      for (const input of row.querySelectorAll('input')) input.readOnly = true;
+      row.querySelector('button').replaceWith('Example');
+    } else {
+      row.querySelector('button').onclick = () => row.remove();
+    }
     rows.append(row);
     return pathInput;
   }
 
   button.onclick = () => {
     rows.replaceChildren();
+    const current = store.files;
     current.forEach((url, path) => addRow(path, url));
     if (!current.size) addRow();
     error.hidden = true;
@@ -90,17 +147,20 @@ export function setupAssets(registerFile, regenerate) {
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (pending) return;
-    const draft = Array.from(rows.children, (row) => ({
-      path: row.querySelector('[name=path]').value,
-      url: row.querySelector('[name=url]').value,
-    }));
+    const draft = Array.from(
+      rows.querySelectorAll('.asset-row:not(.bundled)'),
+      (row) => ({
+        path: row.querySelector('[name=path]').value,
+        url: row.querySelector('[name=url]').value,
+      }),
+    );
     pending = new AbortController();
     error.hidden = true;
     fields.disabled = apply.disabled = true;
     apply.textContent = 'Loading…';
     try {
-      current = await applyAssets(current, draft, registerFile, pending.signal);
-      button.textContent = `Assets (${current.size})`;
+      await store.setUser(draft, pending.signal);
+      updateCount();
       dialog.close();
       regenerate();
     } catch (err) {
@@ -113,6 +173,22 @@ export function setupAssets(registerFile, regenerate) {
       pending = undefined;
       fields.disabled = apply.disabled = false;
       apply.textContent = 'Apply';
+    }
+  };
+
+  return async (assets = [], signal) => {
+    button.disabled = true;
+    try {
+      await store.setExample(
+        assets.map(({ path, url }) => ({
+          path,
+          url: new URL(url, document.baseURI).href,
+        })),
+        signal,
+      );
+      updateCount();
+    } finally {
+      if (!signal.aborted) button.disabled = false;
     }
   };
 }

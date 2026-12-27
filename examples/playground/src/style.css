@@ -28,6 +28,7 @@ body {
 }
 
 .app {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: 100%;
@@ -200,6 +201,7 @@ body {
     align-items: flex-start;
   }
 
+  .example-controls label,
   .github-link span {
     position: absolute;
     width: 1px;
@@ -213,6 +215,7 @@ body {
 }
 
 button,
+select,
 input {
   font: inherit;
   color: inherit;
@@ -236,8 +239,45 @@ button:disabled {
   opacity: 0.65;
 }
 
-#assets-button {
+.example-controls {
+  display: flex;
+  align-items: center;
   margin-left: auto;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.example-controls select {
+  min-width: 0;
+  color: #20242b;
+}
+
+.asset-row.bundled {
+  color: #526478;
+}
+
+.asset-row input:read-only {
+  background: #eef0f3;
+}
+
+@media (max-width: 1050px) {
+  .app-header {
+    flex-wrap: wrap;
+  }
+  .example-controls {
+    order: 1;
+    width: 100%;
+  }
+  .example-controls select {
+    flex: 1;
+  }
+  .app-header-copy {
+    margin-right: auto;
+  }
+}
+
+#assets-button {
   flex-shrink: 0;
   font-size: 0.875rem;
   color: #20242b;

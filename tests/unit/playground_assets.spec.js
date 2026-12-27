@@ -1,4 +1,8 @@
-import { applyAssets } from '../../examples/playground/src/assets';
+import { vi } from 'vitest';
+import {
+  applyAssets,
+  createAssetStore,
+} from '../../examples/playground/src/assets';
 
 const font = { path: 'font.ttf', url: 'https://example.org/font.ttf' };
 const image = { path: 'logo.png', url: 'https://example.org/logo.png' };
@@ -108,6 +112,58 @@ describe('playground assets', () => {
     const pending = apply([font]);
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(register).not.toHaveBeenCalled();
+  });
+});
+
+describe('playground example assets', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('shadows a user file and restores its bytes without downloading it again', async () => {
+    const files = new Map();
+    const store = createAssetStore((path, data) => {
+      if (data) files.set(path, data);
+      else files.delete(path);
+    });
+    const { signal } = new AbortController();
+    const fetchFile = vi
+      .fn()
+      .mockImplementation(async (url) => new Response(url));
+    vi.stubGlobal('fetch', fetchFile);
+    const user = { path: 'fish.png', url: 'https://example.org/custom.png' };
+    const fish = { path: 'fish.png', url: 'https://example.org/fish.png' };
+    await store.setUser([user], signal);
+    const original = files.get(user.path);
+    await store.setExample([fish, image], signal);
+    expect(files.get(user.path)).not.toBe(original);
+    expect(store.files.get(user.path)).toBe(fish.url);
+    await expect(store.setUser([user], signal)).rejects.toThrow(/provided/);
+    await store.setUser([font], signal);
+    await store.setExample([], signal);
+    expect(files.get(user.path)).toBe(original);
+    expect(files.has(image.path)).toBe(false);
+    expect(files.has(font.path)).toBe(true);
+    expect(fetchFile).toHaveBeenCalledTimes(4);
+  });
+
+  test('failed or superseded example loads leave the registry untouched', async () => {
+    const register = vi.fn();
+    const store = createAssetStore(register);
+    const controller = new AbortController();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce(new Response('file')),
+    );
+    await expect(store.setExample([image], controller.signal)).rejects.toThrow(
+      /offline/,
+    );
+    const pending = store.setExample([image], controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(store.files.size).toBe(0);
     expect(register).not.toHaveBeenCalled();
   });
 });

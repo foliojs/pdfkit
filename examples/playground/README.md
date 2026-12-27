@@ -41,6 +41,21 @@ remains visible.
 The JavaScript executes directly in the browser page context. It is not
 sandboxed, so this playground is intended for trusted, self-authored code.
 
+## Examples
+
+Use **Examples** to load a complete, editable script. Overview is the original
+demo. The other ten examples cover Hello World, text styling, text layout,
+images, vector graphics, gradients and transformations, tables, multiple pages,
+links and bookmarks, and interactive forms. Form interaction depends on your
+browser's PDF viewer.
+
+The playground saves the active example and its code across reloads. If you edit
+an example, the playground asks before discarding your changes when you switch.
+
+The Images example registers `fish.png`, `bee.png` and `test.jpeg` from the
+playground build. They appear as read-only rows in **Assets**. Switching away
+removes them and restores any custom files with the same paths.
+
 ## File assets
 
 Open **Assets**, enter a path and an absolute URL for each file, then select
@@ -61,7 +76,7 @@ the playground origin through CORS. The playground calls `registerFile` after
 all downloads succeed and reuses the files as you edit. Remove rows and apply
 to unregister files. **Cancel** discards pending changes.
 
-Reloading clears the assets, so you will need to add them again if your saved
+Reloading clears custom assets, so you will need to add them again if your saved
 code uses them.
 
 During `yarn playground:dev`, the Vite server proxies HTTPS assets from

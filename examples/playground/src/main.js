@@ -18,7 +18,8 @@ import TimesItalic from 'pdfkit/standard-fonts/TimesItalic';
 import TimesRoman from 'pdfkit/standard-fonts/TimesRoman';
 import ZapfDingbats from 'pdfkit/standard-fonts/ZapfDingbats';
 import { setupAssets } from './assets.js';
-import { example, lorem } from './example.js';
+import { lorem } from './example.js';
+import { examples } from './examples.js';
 
 import './style.css';
 
@@ -122,41 +123,94 @@ function requestGeneration(source, delay = DEBOUNCE_DELAY) {
   }, delay);
 }
 
-const initialSource = localStorage.getItem(STORAGE_KEY) ?? example;
+const EXAMPLE_KEY = 'playgroundExample';
+const selector = document.querySelector('#examples');
+for (const { title, id } of examples) {
+  selector.add(new Option(title, id));
+}
+const savedId = localStorage.getItem(EXAMPLE_KEY);
+let active = examples.find((item) => item.id === savedId) ?? examples[0];
+selector.value = active.id;
+const initialSource = localStorage.getItem(STORAGE_KEY) ?? active.source;
 
-const editor = new EditorView({
-  parent: editorContainer,
-  doc: initialSource,
-  extensions: [
-    basicSetup,
-    javascript(),
-    oneDark,
-    EditorView.updateListener.of((update) => {
-      if (!update.docChanged) {
-        return;
-      }
+function createEditor(source) {
+  return new EditorView({
+    parent: editorContainer,
+    doc: source,
+    extensions: [
+      basicSetup,
+      javascript(),
+      oneDark,
+      EditorView.updateListener.of((update) => {
+        if (!update.docChanged) {
+          return;
+        }
 
-      const source = update.state.doc.toString();
-      localStorage.setItem(STORAGE_KEY, source);
-      requestGeneration(source);
-    }),
-    EditorView.theme({
-      '&': {
-        height: '100%',
-      },
-      '.cm-scroller': {
-        overflow: 'auto',
-      },
-    }),
-  ],
-});
+        const source = update.state.doc.toString();
+        localStorage.setItem(STORAGE_KEY, source);
+        requestGeneration(source);
+      }),
+      EditorView.theme({
+        '&': {
+          height: '100%',
+        },
+        '.cm-scroller': {
+          overflow: 'auto',
+        },
+      }),
+    ],
+  });
+}
 
-setupAssets(registerFile, () =>
+let editor = createEditor(initialSource);
+const setExampleAssets = setupAssets(registerFile, () =>
   requestGeneration(editor.state.doc.toString(), 0),
 );
+let loading;
 
+async function loadExample(next, restore = false) {
+  if (
+    !restore &&
+    editor.state.doc.toString() !== active.source &&
+    !window.confirm('Discard your edits and load ' + next.title + '?')
+  ) {
+    selector.value = (loading?.example ?? active).id;
+    return;
+  }
+
+  loading?.controller.abort();
+  const controller = new AbortController();
+  loading = { example: next, controller };
+  editorContainer.inert = true;
+  try {
+    await setExampleAssets(next.assets, controller.signal);
+    if (controller.signal.aborted) return;
+    if (!restore) {
+      // Give each example its own undo history and start at the top.
+      editor.destroy();
+      editor = createEditor(next.source);
+      active = next;
+      localStorage.setItem(EXAMPLE_KEY, active.id);
+      localStorage.setItem(STORAGE_KEY, active.source);
+    }
+    requestGeneration(editor.state.doc.toString(), 0);
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      controller.abort();
+      selector.value = active.id;
+      displayError(error);
+    }
+  } finally {
+    if (loading?.controller === controller) {
+      loading = undefined;
+      editorContainer.inert = false;
+    }
+  }
+}
+
+selector.onchange = () => loadExample(examples[selector.selectedIndex]);
 editorContainer.setAttribute('aria-describedby', 'error-panel');
-requestGeneration(editor.state.doc.toString(), 0);
+loadExample(active, true);
 
 window.addEventListener('beforeunload', () => {
   if (previewUrl) {
