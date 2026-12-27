@@ -56,6 +56,26 @@ describe('Text', () => {
       ).toEqual(expected);
     });
 
+    test.each([
+      [35, { lineGap: 10 }, ['one...']],
+      [38, { lineGap: 10 }, ['one', 'two...']],
+      [35, { paragraphGap: 10 }, ['one...']],
+      [36, { lineGap: -3 }, ['one', 'two', 'three']],
+    ])(
+      'adds an ellipsis to text cut at a height of %s pt with %j',
+      (height, options, expected) => {
+        document.text('one\ntwo\nthree', 0, 0, {
+          width: 60,
+          height,
+          ellipsis: true,
+          ...options,
+        });
+        expect(
+          parseTextStreams(collectPdf(document)).map((line) => line.text),
+        ).toEqual(expected);
+      },
+    );
+
     test('a wrapped word starts its next line without the preceding kern pair', () => {
       document.font('Helvetica', 11);
       const width = document.widthOfString('Walker Hill') - 0.2;
