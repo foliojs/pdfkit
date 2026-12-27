@@ -50,11 +50,11 @@
     "vitest": "^5.1.0"
   },
   "dependencies": {
-    "@noble/ciphers": "^2.4.0",
-    "@noble/hashes": "^2.4.0",
-    "fflate": "^0.8.3",
-    "fontkit": "^3.0.0",
-    "linebreak": "^2.0.0",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
+    "fflate": "^0.8.4",
+    "fontkit": "^3.1.1",
+    "linebreak": "^2.2.0",
     "png-js": "^3.2.0"
   },
   "scripts": {

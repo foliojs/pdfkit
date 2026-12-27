@@ -2240,17 +2240,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/ciphers@npm:^2.4.0":
-  version: 2.4.0
-  resolution: "@noble/ciphers@npm:2.4.0"
-  checksum: 10c0/f8c0cfec0c96554a379385e0a851e4f4eb3ceb1ac645885d8f94f6e75b8d56233e4a434413cb2bf37ec08960cc05dad1ddf98d25311e990ea6505c56a1c1ca95
+"@noble/ciphers@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@noble/ciphers@npm:2.5.0"
+  checksum: 10c0/8c35b67c70275ec2ce9fdf74c6c3272d85a1ccd99cb28f2e0298762666864f881aa60c183b1d4fa8a5e8cbf7d63a4daa25cbf6f5ba0d04a666ae42879242265f
   languageName: node
   linkType: hard
 
-"@noble/hashes@npm:^2.4.0":
-  version: 2.4.0
-  resolution: "@noble/hashes@npm:2.4.0"
-  checksum: 10c0/f5820a38c52886073a69722a030688ad188bbacb822d01554545371259961c2b916266c57c013c2ce5a0d78aec977142fc68fd2a79be4c97b0644fcee9bb35f6
+"@noble/hashes@npm:^2.5.1":
+  version: 2.5.1
+  resolution: "@noble/hashes@npm:2.5.1"
+  checksum: 10c0/bfaff549b81b7e8f3c16fc8c4fd38d6c98f5e126d4f3c790c1f991a6f112a45185c5fcb625520a5fb318720941aa10ca596f7dead2f2ff13b8bc8e466fa91d5f
   languageName: node
   linkType: hard
 
@@ -2979,13 +2979,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"base64-js@npm:^1.5.1":
-  version: 1.5.1
-  resolution: "base64-js@npm:1.5.1"
-  checksum: 10c0/f23823513b63173a001030fae4f2dabe283b99a9d324ade3ad3d148e218134676f1ee8568c877cd79ec1c53158dcf2d2ba527a97c606618928ba99dd930102bf
-  languageName: node
-  linkType: hard
-
 "baseline-browser-mapping@npm:^2.11.12":
   version: 2.11.20
   resolution: "baseline-browser-mapping@npm:2.11.20"
@@ -3022,12 +3015,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"brotli@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "brotli@npm:2.1.0"
-  dependencies:
-    base64-js: "npm:^1.5.1"
-  checksum: 10c0/0dfbc9cfa67a392a27205304a355b12d0ce066d33a53bb76914dfbcdd2f85923bc1b615046ebdb4bbb5f2641f1f9180834fcfa16fae0079d13b127c83d1a3308
+"brotli@npm:^2.2.0":
+  version: 2.2.0
+  resolution: "brotli@npm:2.2.0"
+  checksum: 10c0/0dc01d904f810bed00c625ed0585cd68de90f12f70a03087ac44691f4d3202dd883c6399a2a23c543bf727cdc4f18242405e3408e078cd914a015cd4ccc756c8
   languageName: node
   linkType: hard
 
@@ -3636,6 +3627,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fflate@npm:^0.8.4":
+  version: 0.8.4
+  resolution: "fflate@npm:0.8.4"
+  checksum: 10c0/3153e13bf21afc3456eead0e895d12d964bfd89e36e67e2be1fb4197835b0618ef4f606049b4b712cc88aaada1175806d9821d7853adfc9cc8e7bc5e6a24e815
+  languageName: node
+  linkType: hard
+
 "file-entry-cache@npm:11.1.5 || >11.1.6 <12":
   version: 11.1.5
   resolution: "file-entry-cache@npm:11.1.5"
@@ -3728,17 +3726,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fontkit@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "fontkit@npm:3.0.0"
+"fontkit@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "fontkit@npm:3.1.1"
   dependencies:
-    brotli: "npm:^2.1.0"
+    brotli: "npm:^2.2.0"
     dfa: "npm:^2.0.0"
-    fflate: "npm:^0.8.3"
+    fflate: "npm:^0.8.4"
     restructure: "npm:^3.0.2"
-    unicode-properties: "npm:^2.0.1"
+    unicode-properties: "npm:^2.0.2"
     unicode-trie: "npm:^3.0.0"
-  checksum: 10c0/7f9f06c14cbf7fcb1e407094f399459e84a7b5188d5fcc85cc6e4a99ba4e00c73b051e1a4275b90e1654d9b73c25213503c493cbb9ffc79e1547e832a4b3c825
+  checksum: 10c0/28d2993876a7a63964697bd652ca8507b5aaa6c6c91f397364e251e2686d297d6fee3ae4df7d5a19e7c1005a1185c77b1f4216109b86a605c9ffcdc15d10fe5b
   languageName: node
   linkType: hard
 
@@ -4418,12 +4416,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"linebreak@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "linebreak@npm:2.0.0"
+"linebreak@npm:^2.2.0":
+  version: 2.2.0
+  resolution: "linebreak@npm:2.2.0"
   dependencies:
     unicode-trie: "npm:^3.0.0"
-  checksum: 10c0/cbfae469e839485ca44128f3b0e15d6d421ce5aa5f9d5d7227ce87f96934b4e0835c04fc4c4404e12e70daae8700429d8cb9aa6f95dd63504af44df94bb30ffa
+  checksum: 10c0/4d3f8c3f5ab612105ffe0b9e213f9fa1427ea6b9fba4735f3ece5ed86a411b0d7dffa54f65530a6ad6be4b321f9a9da55729248c4dfd6740f13e195ba1c46fd8
   languageName: node
   linkType: hard
 
@@ -4900,20 +4898,20 @@ __metadata:
     "@eslint/js": "npm:^10.0.1"
     "@lezer/highlight": "npm:^1.2.5"
     "@lezer/javascript": "npm:^1.5.6"
-    "@noble/ciphers": "npm:^2.4.0"
-    "@noble/hashes": "npm:^2.4.0"
+    "@noble/ciphers": "npm:^2.5.0"
+    "@noble/hashes": "npm:^2.5.1"
     "@rollup/plugin-babel": "npm:^7.1.0"
     "@rollup/plugin-commonjs": "npm:^29.0.3"
     "@rollup/plugin-node-resolve": "npm:^16.0.3"
     codemirror: "npm:~6.0.2"
     eslint: "npm:^10.14.0"
-    fflate: "npm:^0.8.3"
-    fontkit: "npm:^3.0.0"
+    fflate: "npm:^0.8.4"
+    fontkit: "npm:^3.1.1"
     gh-pages: "npm:^6.3.0"
     globals: "npm:^17.14.0"
     jest-diff: "npm:^30.5.2"
     jest-image-snapshot: "npm:^6.5.2"
-    linebreak: "npm:^2.0.0"
+    linebreak: "npm:^2.2.0"
     markdown-it: "npm:^15.0.3"
     pdfjs-dist: "npm:^5.7.284"
     png-js: "npm:^3.2.0"
@@ -5915,7 +5913,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"unicode-properties@npm:^2.0.1":
+"unicode-properties@npm:^2.0.2":
   version: 2.0.2
   resolution: "unicode-properties@npm:2.0.2"
   dependencies:
