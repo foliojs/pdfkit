@@ -211,3 +211,112 @@ body {
     border: 0;
   }
 }
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #c8ccd2;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.75rem;
+  background: white;
+}
+
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #eef0f3;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+#assets-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: #20242b;
+}
+
+#assets-dialog {
+  width: min(44rem, 94vw);
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 0.6rem;
+  color: inherit;
+  font-size: 0.9rem;
+}
+
+#assets-dialog::backdrop {
+  background: rgb(15 17 21 / 60%);
+}
+
+#assets-dialog h2 {
+  margin: 0;
+}
+
+#asset-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#asset-rows {
+  max-height: 45dvh;
+  overflow: auto;
+}
+
+.asset-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: end;
+  gap: 0.6rem;
+  padding: 0.25rem 0.25rem 1rem;
+}
+
+.asset-row input {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+}
+
+#asset-error {
+  color: #912323;
+  overflow-wrap: anywhere;
+}
+
+#assets-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  border-top: 1px solid #d7dae0;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+#apply-assets {
+  background: #282c34;
+  color: white;
+}
+
+@media (max-width: 560px) {
+  .asset-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .asset-row button {
+    justify-self: end;
+  }
+  .app-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .app-header-copy {
+    flex: 1 1 9rem;
+  }
+}

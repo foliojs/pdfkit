@@ -12,6 +12,7 @@
           <h1>PDFKit Playground</h1>
           <p>Edit the JavaScript to update the PDF preview.</p>
         </div>
+        <button id="assets-button" aria-haspopup="dialog">Assets (0)</button>
         <a
           class="github-link"
           href="https://github.com/foliojs/pdfkit"
@@ -53,6 +54,30 @@
         </section>
       </main>
     </div>
+
+    <dialog id="assets-dialog" aria-labelledby="assets-heading">
+      <form id="assets-form" novalidate>
+        <h2 id="assets-heading">File assets</h2>
+        <p>Use each path in your code, for example <code>doc.image('logo.png')</code>. Assets clear on reload.</p>
+        <fieldset id="asset-fields">
+          <div id="asset-rows"></div>
+          <button type="button" id="add-asset">+ Add asset</button>
+        </fieldset>
+        <p id="asset-error" role="alert" hidden></p>
+        <footer>
+          <button type="button" id="cancel-assets">Cancel</button>
+          <button type="submit" id="apply-assets">Apply</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <template id="asset-row">
+      <div class="asset-row">
+        <label>Path<input name="path" placeholder="logo.png" required /></label>
+        <label>URL<input name="url" type="url" placeholder="https://example.com/logo.png" required /></label>
+        <button type="button">Remove</button>
+      </div>
+    </template>
 
     <script type="module" src="./src/main.js"></script>
   </body>

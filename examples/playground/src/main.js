@@ -1,7 +1,7 @@
 import { basicSetup, EditorView } from 'codemirror';
 import { javascript } from '@codemirror/lang-javascript';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { PDFDocument, registerStdFonts } from 'pdfkit';
+import { PDFDocument, registerFile, registerStdFonts } from 'pdfkit';
 import { toBlob } from 'pdfkit/output';
 import Courier from 'pdfkit/standard-fonts/Courier';
 import CourierBold from 'pdfkit/standard-fonts/CourierBold';
@@ -17,12 +17,13 @@ import TimesBoldItalic from 'pdfkit/standard-fonts/TimesBoldItalic';
 import TimesItalic from 'pdfkit/standard-fonts/TimesItalic';
 import TimesRoman from 'pdfkit/standard-fonts/TimesRoman';
 import ZapfDingbats from 'pdfkit/standard-fonts/ZapfDingbats';
+import { setupAssets } from './assets.js';
 import { example, lorem } from './example.js';
 
 import './style.css';
 
 const DEBOUNCE_DELAY = 300;
-const STORAGE_KEY = 'editorText';
+const STORAGE_KEY = 'editorTextV2';
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 const editorContainer = document.querySelector('#editor');
@@ -149,6 +150,10 @@ const editor = new EditorView({
     }),
   ],
 });
+
+setupAssets(registerFile, () =>
+  requestGeneration(editor.state.doc.toString(), 0),
+);
 
 editorContainer.setAttribute('aria-describedby', 'error-panel');
 requestGeneration(editor.state.doc.toString(), 0);
