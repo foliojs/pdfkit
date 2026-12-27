@@ -183,14 +183,10 @@ value.
 
 The `blendMode` method sets how what you draw next mixes with what is below it. It takes
 the CSS names of the 16 PDF blend modes, such as `multiply` or `color-dodge`, and needs
-`pdfVersion: '1.4'` or higher. Like the opacity, the mode is part of what `save` and
-`restore` handle, and a new page starts with `normal`. With `multiply`, the white of a
-scanned stamp does not hide the text below it:
-
-    doc.save()
-       .blendMode('multiply')
-       .image('stamp.jpg', 50, 50, { width: 100 })
-       .restore();
+`pdfVersion: '1.4'` or higher. PDF/A-1 does not permit modes other than `normal`. Like the
+opacity, the mode is part of what `save` and `restore` handle, and a new page starts with
+`normal`. For example, `doc.blendMode('multiply')` keeps the white of a scanned stamp from
+hiding the text below it.
 
 The `fill` and `stroke` methods also accept a color as an argument so
 that you don't have to call `fillColor` or `strokeColor` beforehand. The
