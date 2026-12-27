@@ -181,23 +181,14 @@ setting the `fillOpacity` and `strokeOpacity`. Finally, the `opacity` method
 is a convenience method that sets both the fill and stroke opacity to the same
 value.
 
-The `blendMode` method sets how what you draw next mixes with what is below it. It takes
-the names of the CSS `mix-blend-mode` property, such as `multiply`, `screen` or `darken`,
-and lasts until the next `blendMode` or `restore`. A scanned stamp or signature, a JPEG on
-white, drawn with `multiply` lets the text below it show through, where `opacity(0.5)`
-would turn that text grey:
+The `blendMode` method sets how what you draw next mixes with what is below it, until the
+next `blendMode`, `restore` or page. It takes the names of the CSS `mix-blend-mode`
+property. With `multiply`, the white of a scanned stamp does not hide the text below it:
 
     doc.save()
        .blendMode('multiply')
        .image('stamp.jpg', 50, 50, { width: 100 })
        .restore();
-
-Pass `normal` to draw without blending again. As with `opacity`, a mode is lost on a page
-added by text wrapping, because each page starts with the default graphics state. Blend
-modes are part of PDF 1.4 and are not allowed in PDF/A-1.
-
-Other PDF libraries have the same call: Prawn's `blend_mode` and ReportLab's
-`setBlendMode` both write an ExtGState with a `BM` entry and apply it with `gs`.
 
 The `fill` and `stroke` methods also accept a color as an argument so
 that you don't have to call `fillColor` or `strokeColor` beforehand. The
