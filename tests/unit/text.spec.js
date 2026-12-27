@@ -472,6 +472,9 @@ Q
       ['center', { characterSpacing: 4 }, '182.628', '317.372'],
       ['center', { wordSpacing: 5 }, '205.628', '294.372'],
       ['right', { wordSpacing: 5 }, '361.256', '450'],
+      ['right', { horizontalScaling: 80 }, '387.00', '450'],
+      ['center', { horizontalScaling: 120 }, '202.75', '297.24'],
+      ['right', { horizontalScaling: 120, wordSpacing: 5 }, '343.50', '450'],
     ])('%s aligned text with %o', (align, spacing, start, end) => {
       const docData = logData(document);
 
@@ -493,6 +496,82 @@ Q
         ),
       ]);
     });
+
+    test.each([
+      ['wrapped', { width: 400 }],
+      ['lineBreak false', { lineBreak: false }],
+    ])(
+      'bounds of %s text with horizontalScaling and wordSpacing',
+      (_name, options) => {
+        const bounds = document.boundsOfString('Hello big world', 50, 50, {
+          ...options,
+          horizontalScaling: 80,
+          wordSpacing: 6,
+        });
+
+        // the glyphs and both word gaps are scaled to 80%
+        expect(bounds.width.toFixed(2)).toBe('72.60');
+      },
+    );
+
+    test.each([
+      { horizontalScaling: 50 },
+      { horizontalScaling: 150 },
+      { horizontalScaling: 50, characterSpacing: 4 },
+    ])('wraps text with %o at the given width', (options) => {
+      const bounds = document.boundsOfString(
+        'The quick brown fox jumps over the lazy dog while the five boxing wizards jump quickly',
+        50,
+        50,
+        { width: 200, ...options },
+      );
+
+      expect(bounds.width).toBeLessThanOrEqual(200);
+      expect(bounds.width).toBeGreaterThan(180);
+    });
+
+    test('horizontalScaling leaves the indent and the columns alone', () => {
+      const fragment = vi.spyOn(document, '_fragment');
+
+      document.text('aaa bbb', 50, 50, {
+        width: 120,
+        height: 14,
+        columns: 2,
+        columnGap: 20,
+        indent: 10,
+        horizontalScaling: 150,
+      });
+
+      // two 50pt columns with one line each
+      expect(fragment.mock.calls.map(([text, x]) => [text, x])).toEqual([
+        ['aaa', 60],
+        ['bbb', 120],
+      ]);
+    });
+
+    test('justified text with horizontalScaling fills the line', () => {
+      const docData = logData(document);
+      const text =
+        'The quick brown fox jumps over the lazy dog while the five boxing wizards jump quickly';
+      const options = {
+        width: 200,
+        align: 'justify',
+        underline: true,
+        horizontalScaling: 120,
+      };
+      const bounds = document.boundsOfString(text, 50, 50, options);
+
+      document.text(text, 50, 50, options);
+      document.end();
+
+      // the bounds also count the trailing space of the first line
+      expect(bounds.width.toFixed(2)).toBe('204.00');
+      expect(docData).toContainChunk([
+        'stream',
+        /50 [\d.]+ m\n250(\.00\d*)? [\d.]+ l/,
+      ]);
+    });
+
     test('with lineBreak whitespace a hyphenated word moves to the next line whole', () => {
       const lines = [];
       const line = document._line;
@@ -651,6 +730,36 @@ Q
     );
   });
 
+  describe('lineGap option', () => {
+    test.each([0, 5])(
+      '%s overrides the document line gap in text and measurements',
+      (lineGap) => {
+        const text = 'first\nsecond';
+        const height = 2 * (document.currentLineHeight(true) + lineGap);
+
+        document.lineGap(10);
+
+        expect(document.heightOfString(text, { lineGap })).toBeCloseTo(height);
+        expect(document.boundsOfString(text, { lineGap }).height).toBeCloseTo(
+          height,
+        );
+
+        document.text(text, 0, 0, { lineGap });
+        expect(document.y).toBeCloseTo(height);
+      },
+    );
+
+    test('defaults to the document line gap', () => {
+      const height = document.currentLineHeight(true) + 10;
+
+      document.lineGap(10);
+
+      expect(document.heightOfString('text')).toBeCloseTo(height);
+      document.text('text', 0, 0);
+      expect(document.y).toBeCloseTo(height);
+    });
+  });
+
   describe('heightOfString', () => {
     // Every string drawn by a TJ operator in the captured output, decoded with
     // the shared test helper, so a measured string merged into another line is
@@ -711,6 +820,156 @@ Q
       expect(docData).toContainText({ text: 'abc', x: 0 });
       expect(docData).toContainText({ text: 'def', x: nextX });
       expect(drawnTexts(docData).join('')).not.toContain('X');
+    });
+  });
+
+  describe('measuring text that runs past the end of the page - #1625', () => {
+    const lines = (count) =>
+      Array.from({ length: count }, (_, i) => `line ${i + 1}`).join('\n');
+    const measures = {
+      boundsOfString: (doc, text, options) =>
+        doc.boundsOfString(text, options).height,
+      heightOfString: (doc, text, options) => doc.heightOfString(text, options),
+    };
+    let lh;
+
+    beforeEach(() => {
+      lh = document.currentLineHeight(true);
+    });
+
+    describe.each(Object.keys(measures))('%s', (name) => {
+      const measure = measures[name];
+
+      test.each([
+        [false, 1],
+        [true, 1],
+        [false, 2],
+        [true, 2],
+      ])(
+        'with bufferPages %s and %i column(s) keeps the page and the cursor',
+        (bufferPages, columns) => {
+          const doc = new PDFDocument({ bufferPages, compress: false });
+          const page = doc.page;
+          const pageAdded = vi.fn();
+          doc.on('pageAdded', pageAdded);
+          // two lines fit in each column
+          doc.y = page.maxY() - 2 * lh;
+          const { x, y } = doc;
+          const pages = doc.bufferedPageRange();
+
+          measure(doc, lines(8), { width: 300, columns });
+
+          expect(pageAdded).not.toHaveBeenCalled();
+          expect(doc.page).toBe(page);
+          expect(doc.bufferedPageRange()).toEqual(pages);
+          expect([doc.x, doc.y]).toEqual([x, y]);
+        },
+      );
+
+      test.each([2, 0.5])(
+        'measures the whole text with room for %s lines',
+        (fit) => {
+          const atTop = measure(document, lines(5), { width: 300 });
+          document.y = document.page.maxY() - fit * lh;
+
+          expect(measure(document, lines(5), { width: 300 })).toBeCloseTo(
+            atTop,
+          );
+          expect(atTop).toBeCloseTo(5 * lh);
+        },
+      );
+    });
+
+    test('boundsOfString with a position keeps the cursor, pages and font subset', () => {
+      const doc = new PDFDocument({ bufferPages: true }).font(
+        'tests/fonts/Roboto-Regular.ttf',
+        11,
+      );
+      const { x, y } = doc;
+      const pages = doc.bufferedPageRange();
+
+      doc.boundsOfString('Jane Walker '.repeat(20), 40, doc.page.maxY() - 1, {
+        width: 60,
+        wordSpacing: 2,
+      });
+
+      expect([doc.x, doc.y]).toEqual([x, y]);
+      expect(doc.bufferedPageRange()).toEqual(pages);
+      expect(doc._font.unicode).toEqual([[0]]);
+    });
+
+    test('boundsOfString with a position where the text fits keeps the cursor', () => {
+      const { x, y } = document;
+
+      const bounds = document.boundsOfString(lines(2), 40, 100, {
+        width: 300,
+      });
+
+      expect([bounds.x, bounds.y]).toEqual([40, 100]);
+      expect([document.x, document.y]).toEqual([x, y]);
+    });
+
+    test('boundsOfString fills the columns of the page, then the last one goes on', () => {
+      // three lines fit in each column
+      document.y = document.page.maxY() - 3 * lh;
+
+      const { height } = document.boundsOfString(lines(8), {
+        width: 300,
+        columns: 2,
+      });
+
+      // three lines in the first column and five in the second
+      expect(height).toBeCloseTo(5 * lh);
+    });
+
+    test('boundsOfString measures a single column when no line fits in the columns', () => {
+      document.y = document.page.maxY() - lh / 2;
+
+      const { height } = document.boundsOfString(lines(3), {
+        width: 300,
+        columns: 2,
+      });
+
+      expect(height).toBeCloseTo(3 * lh);
+    });
+
+    test.each([
+      [1, 3],
+      [2, 5],
+    ])(
+      'boundsOfString with %i column(s) and %i lines that fit measures what text() takes',
+      (columns, count) => {
+        // three lines fit in each column
+        document.y = document.page.maxY() - 3 * lh;
+        const page = document.page;
+        const options = { width: 300, columns };
+
+        const { height } = document.boundsOfString(lines(count), options);
+        const top = document.y;
+        document.text(lines(count), options);
+
+        expect(document.page).toBe(page);
+        expect(height).toBe(document.y - top);
+      },
+    );
+
+    test('text drawn after a measurement starts where it was measured', () => {
+      const pageAdded = vi.fn();
+      document.on('pageAdded', pageAdded);
+      // two lines fit on this page
+      document.y = document.page.maxY() - 2 * lh;
+      const { y } = document;
+      const fragment = vi.spyOn(document, '_fragment');
+
+      document.boundsOfString(lines(4), { width: 300 });
+      document.text(lines(4), { width: 300 });
+
+      // two lines on this page, then a new page for the other two
+      expect(fragment.mock.calls[0][2]).toBe(y);
+      expect(pageAdded).toHaveBeenCalledTimes(1);
+      expect(pageAdded.mock.invocationCallOrder[0]).toBeGreaterThan(
+        fragment.mock.invocationCallOrder[1],
+      );
     });
   });
 
