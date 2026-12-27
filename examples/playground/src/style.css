@@ -30,7 +30,7 @@ body {
 .app {
   grid-template-columns: minmax(0, 1fr);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   width: 100%;
   height: 100vh;
   height: 100dvh;
@@ -95,6 +95,7 @@ body {
 }
 
 .workspace {
+  grid-row: 3;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-width: 0;
@@ -187,7 +188,7 @@ body {
     height: auto;
     min-height: 100vh;
     min-height: 100dvh;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
   }
 
   .workspace {
@@ -277,12 +278,14 @@ button:disabled {
   }
 }
 
+#share-button,
 #assets-button {
   flex-shrink: 0;
   font-size: 0.875rem;
   color: #20242b;
 }
 
+#copy-dialog,
 #assets-dialog {
   width: min(44rem, 94vw);
   padding: 1.25rem;
@@ -292,6 +295,7 @@ button:disabled {
   font-size: 0.9rem;
 }
 
+#copy-dialog::backdrop,
 #assets-dialog::backdrop {
   background: rgb(15 17 21 / 60%);
 }
@@ -358,5 +362,77 @@ button:disabled {
   }
   .app-header-copy {
     flex: 1 1 9rem;
+  }
+}
+
+#share-button {
+  background: #b9e6ff;
+  min-width: 5rem;
+}
+
+#copy-dialog input {
+  display: block;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+#share-notice {
+  grid-row: 2;
+  padding: 0.45rem 1.25rem;
+  background: #fff6df;
+  color: #523e16;
+  border-bottom: 1px solid #ead9af;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+#share-notice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+
+#share-notice > div {
+  flex: 1 1 28rem;
+  min-width: 0;
+}
+
+#share-title {
+  margin-right: 0.45rem;
+}
+
+#shared-files {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  max-height: min(5rem, 15vh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+#shared-files code {
+  font-weight: 600;
+}
+
+#run-shared {
+  background: #244675;
+  color: white;
+  border: 0;
+  padding: 0.4rem 0.75rem;
+}
+
+#run-shared:hover {
+  background: #183153;
+}
+
+#local-playground {
+  color: #244675;
+}
+
+@media (max-width: 680px) {
+  .app-header-copy {
+    flex: 1 0 100%;
   }
 }

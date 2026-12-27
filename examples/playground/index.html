@@ -17,6 +17,7 @@
           <select id="examples"></select>
         </div>
         <button id="assets-button" aria-haspopup="dialog">Assets (0)</button>
+        <button id="share-button" aria-live="polite" title="Copy a link containing the script and asset URLs">Share</button>
         <a
           class="github-link"
           href="https://github.com/foliojs/pdfkit"
@@ -31,6 +32,16 @@
           <span>View on GitHub</span>
         </a>
       </header>
+
+      <aside id="share-notice" hidden>
+        <div>
+          <strong id="share-title">Shared playground</strong>
+          <span id="share-message">Only run code you trust. JavaScript runs without a sandbox.</span>
+          <ul id="shared-files" aria-label="Shared assets" hidden></ul>
+        </div>
+        <button id="run-shared">Run shared code</button>
+        <a id="local-playground">Open local draft</a>
+      </aside>
 
       <main class="workspace">
         <section class="panel editor-panel" aria-labelledby="editor-heading">
@@ -58,6 +69,13 @@
         </section>
       </main>
     </div>
+
+    <dialog id="copy-dialog" aria-labelledby="copy-label">
+      <form method="dialog">
+        <label id="copy-label">Copy this share link<input readonly /></label>
+        <button>Close</button>
+      </form>
+    </dialog>
 
     <dialog id="assets-dialog" aria-labelledby="assets-heading">
       <form id="assets-form" novalidate>

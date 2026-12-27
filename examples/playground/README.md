@@ -56,6 +56,29 @@ The Images example registers `fish.png`, `bee.png` and `test.jpeg` from the
 playground build. They appear as read-only rows in **Assets**. Switching away
 removes them and restores any custom files with the same paths.
 
+## Sharing
+
+Choose **Share** to copy a snapshot of the editor, selected example and applied
+asset URLs. If clipboard access is unavailable, copy the selected link manually.
+The link uses the current playground address, so a localhost link requires a
+playground running at the same address on the recipient's machine.
+
+Open the link to review the script and inspect or edit URLs in **Assets**.
+**Run shared code** downloads the files and executes JavaScript directly in
+the page. Only run code you trust. Live preview starts after approval.
+Shared edits stay in the current tab. Share again to capture them, or choose
+**Open local draft** to return to your saved work. Reloading a share restores
+the original snapshot and requires approval again.
+
+The URL fragment contains compressed data, without encryption. Anyone with the
+link can read the code and asset URLs, including query parameters and tokens.
+Avoid sharing secrets. The recipient must be able to fetch each custom URL.
+Bundled images resolve from the selected example in the recipient's build.
+
+The playground limits snapshots to 256 KiB of UTF-8 JSON and the encoded
+fragment payload to 64 KiB. Some messaging services may restrict long links
+further.
+
 ## File assets
 
 Open **Assets**, enter a path and an absolute URL for each file, then select

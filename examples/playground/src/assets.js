@@ -1,6 +1,6 @@
 import { canProxyAsset } from './asset-proxy.js';
 
-export async function applyAssets(current, rows, registerFile, signal) {
+export function validateAssets(rows) {
   const next = new Map();
   for (const [index, row] of rows.entries()) {
     const path = row.path.trim();
@@ -22,6 +22,11 @@ export async function applyAssets(current, rows, registerFile, signal) {
     next.set(path, url);
   }
 
+  return next;
+}
+
+export async function applyAssets(current, rows, registerFile, signal) {
+  const next = validateAssets(rows);
   const changes = [...next].filter(([path, url]) => current.get(path) !== url);
   const files = await Promise.all(
     changes.map(async ([path, url]) => {
@@ -54,8 +59,9 @@ export async function applyAssets(current, rows, registerFile, signal) {
 
 // Example files temporarily shadow user files. Keep the original bytes so
 // switching back never depends on a second download.
-export function createAssetStore(registerFile) {
-  let user = new Map();
+export function createAssetStore(registerFile, sharedFiles) {
+  let reviewing = Boolean(sharedFiles);
+  let user = new Map(sharedFiles);
   let bundled = new Map();
   const bytes = new Map();
 
@@ -63,10 +69,41 @@ export function createAssetStore(registerFile) {
     get files() {
       return new Map([...user, ...bundled]);
     },
+    // Only share visible mappings. The example id supplies bundled URLs.
+    snapshot() {
+      return Array.from(user, ([path, url]) => ({ path, url })).filter(
+        ({ path }) => !bundled.has(path),
+      );
+    },
+    async activate(signal) {
+      if (!reviewing) return;
+      const rows = Array.from(this.files, ([path, url]) => ({ path, url }));
+      await applyAssets(
+        new Map(),
+        rows,
+        (path, data) => {
+          if (!bundled.has(path)) bytes.set(path, data);
+          registerFile(path, data);
+        },
+        signal,
+      );
+      reviewing = false;
+    },
     isBundled(path) {
       return bundled.has(path);
     },
     async setExample(rows, signal) {
+      if (reviewing) {
+        // Never hide an unreviewed URL behind a bundled file.
+        const conflict = rows.find(({ path }) => user.has(path));
+        if (conflict) {
+          throw new Error(
+            `Rename "${conflict.path}" in Assets before loading this example.`,
+          );
+        }
+        bundled = validateAssets(rows);
+        return;
+      }
       bundled = await applyAssets(
         bundled,
         rows,
@@ -84,6 +121,10 @@ export function createAssetStore(registerFile) {
         }
         if (user.has(path)) draft.push({ path, url: user.get(path) });
       }
+      if (reviewing) {
+        user = validateAssets(draft);
+        return;
+      }
       user = await applyAssets(
         user,
         draft,
@@ -98,7 +139,12 @@ export function createAssetStore(registerFile) {
   };
 }
 
-export function setupAssets(registerFile, regenerate) {
+export function setupAssets(
+  registerFile,
+  regenerate,
+  sharedFiles,
+  onFilesChange,
+) {
   const button = document.querySelector('#assets-button');
   const dialog = document.querySelector('#assets-dialog');
   const form = document.querySelector('#assets-form');
@@ -107,9 +153,11 @@ export function setupAssets(registerFile, regenerate) {
   const template = document.querySelector('#asset-row');
   const error = document.querySelector('#asset-error');
   const apply = document.querySelector('#apply-assets');
-  const store = createAssetStore(registerFile);
-  function updateCount() {
-    button.textContent = `Assets (${store.files.size})`;
+  const store = createAssetStore(registerFile, sharedFiles);
+  function updateFiles() {
+    const files = store.files;
+    button.textContent = `Assets (${files.size})`;
+    onFilesChange?.(files);
   }
   let pending;
 
@@ -160,7 +208,7 @@ export function setupAssets(registerFile, regenerate) {
     apply.textContent = 'Loading…';
     try {
       await store.setUser(draft, pending.signal);
-      updateCount();
+      updateFiles();
       dialog.close();
       regenerate();
     } catch (err) {
@@ -176,7 +224,7 @@ export function setupAssets(registerFile, regenerate) {
     }
   };
 
-  return async (assets = [], signal) => {
+  async function setExample(assets = [], signal) {
     button.disabled = true;
     try {
       await store.setExample(
@@ -186,9 +234,15 @@ export function setupAssets(registerFile, regenerate) {
         })),
         signal,
       );
-      updateCount();
+      updateFiles();
     } finally {
       if (!signal.aborted) button.disabled = false;
     }
+  }
+
+  return {
+    setExample,
+    snapshot: () => store.snapshot(),
+    activate: (signal) => store.activate(signal),
   };
 }
