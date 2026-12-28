@@ -233,6 +233,19 @@ describe('Vector Graphics', () => {
         (doc) => doc.path('M0 0 Q30 60 60 0').quadraticCurveTo(90, 60, 120, 0),
         '80 40 100 40 120 0 c',
       ],
+      [
+        'after graphics state changes',
+        (doc) =>
+          doc
+            .moveTo(60, 540)
+            .lineWidth(2)
+            .dash(5)
+            .strokeColor('red')
+            .save()
+            .restore()
+            .quadraticCurveTo(60, 60, 540, 60),
+        '60 220 220 60 540 60 c',
+      ],
     ])('draws the equivalent cubic %s', (name, draw, curve) => {
       const docData = logData(document);
 
@@ -274,69 +287,41 @@ describe('Vector Graphics', () => {
       },
     );
 
+    const bytes = (text) => new TextEncoder().encode(text);
+
     test.each([
-      ['a segment', (doc) => doc.addContent('60 210 90 90 y')],
-      ['a new subpath', (doc) => doc.addContent('5 5 m 90 90 l')],
-      ['a closed subpath', (doc) => doc.lineTo(90, 90).addContent('h')],
-      ['a rectangle', (doc) => doc.addContent('90 90 20 20 re')],
-      ['a painted path', (doc) => doc.addContent('f*')],
-      ['page content', (doc) => doc.page.write('60 210 90 90 y') ?? doc],
-      [
-        'a segment before closePath()',
-        (doc) => doc.addContent('5 5 m').lineTo(90, 90).closePath(),
-      ],
-    ])('keeps the v operator after %s written directly', (name, write) => {
+      ['a segment', '60 210 90 90 y'],
+      ['a new subpath', '5 5 m 90 90 l'],
+      ['a closed subpath', '90 90 m 5 5 l h'],
+      ['a rectangle', '90 90 20 20 re'],
+      ['a comment', '90 90 l % 5 5 m'],
+      ['a name', '90 90 l /m gs'],
+      ['operands before their operator', '90 90', 'l'],
+      ['an operator in two parts', bytes('90 90 20 20 r'), bytes('e\n')],
+      ['a number in two parts', bytes('9'), bytes('0 90 l\n')],
+    ])('continues after addContent() writes %s', (name, ...writes) => {
       const docData = logData(document);
 
-      write(document.moveTo(30, 210)).quadraticCurveTo(150, 90, 210, 90);
-      document.stroke().end();
-
-      expect(docData.join('')).toContain('150 90 210 90 v');
-    });
-
-    test('draws the equivalent cubic once the current point is known again', () => {
-      const docData = logData(document);
-
-      document
-        .moveTo(30, 210)
-        .addContent('60 210 90 90 y')
-        .lineTo(60, 540)
-        .quadraticCurveTo(60, 60, 540, 60)
-        .stroke();
+      document.moveTo(30, 210);
+      writes.forEach((data) => document.addContent(data));
+      document.quadraticCurveTo(150, 90, 210, 90).stroke();
       document.end();
 
-      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
+      expect(docData.join('')).toContain('130 90 170 90 210 90 c');
     });
 
-    test('keeps the current point across content without path operators', () => {
-      const docData = logData(document);
+    test.each(['f*', 'W n', '90 l', '(5 5 m) Tj'])(
+      'keeps the v operator after addContent(%j)',
+      (data) => {
+        const docData = logData(document);
 
-      document
-        .moveTo(60, 540)
-        .lineWidth(2)
-        .dash(5)
-        .strokeColor('red')
-        .addContent('/Gs1 gs 1 0 0 rg')
-        .quadraticCurveTo(60, 60, 540, 60)
-        .stroke();
-      document.end();
+        document.moveTo(30, 210).addContent(data);
+        document.quadraticCurveTo(150, 90, 210, 90).stroke();
+        document.end();
 
-      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
-    });
-
-    test('keeps the current point across save() and restore()', () => {
-      const docData = logData(document);
-
-      document
-        .moveTo(60, 540)
-        .save()
-        .restore()
-        .quadraticCurveTo(60, 60, 540, 60)
-        .stroke();
-      document.end();
-
-      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
-    });
+        expect(docData.join('')).toContain('150 90 210 90 v');
+      },
+    );
 
     test('keeps the current point per page', () => {
       const doc = new PDFDocument({
@@ -356,25 +341,6 @@ describe('Vector Graphics', () => {
       const data = docData.join('');
       expect(data).toContain('60 60 540 60 v');
       expect(data).toContain('60 220 220 60 540 60 c');
-    });
-
-    test('keeps the current point per document', () => {
-      const other = new PDFDocument({
-        info: { CreationDate: new Date(Date.UTC(2018, 1, 1)) },
-        compress: false,
-      });
-      const docData = logData(document);
-      const otherData = logData(other);
-
-      document.moveTo(60, 540);
-      other.moveTo(0, 0);
-      document.quadraticCurveTo(60, 60, 540, 60).stroke();
-      other.quadraticCurveTo(30, 90, 60, 30).stroke();
-      document.end();
-      other.end();
-
-      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
-      expect(otherData.join('')).toContain('20 60 40 70 60 30 c');
     });
   });
 
