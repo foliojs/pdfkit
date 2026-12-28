@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import PDFDocument from '../../lib/document';
 import { logData, getObjects } from './helpers';
 
@@ -193,7 +194,7 @@ describe('Vector Graphics', () => {
         'after lineTo',
         (doc) =>
           doc.moveTo(0, 0).lineTo(0, 30).quadraticCurveTo(30, 90, 60, 30),
-        '20 70 40 70 60 30 c',
+        '0 30 l\n20 70 40 70 60 30 c',
       ],
       [
         'after bezierCurveTo',
@@ -326,11 +327,14 @@ describe('Vector Graphics', () => {
 
     test.each([
       ['a segment', '60 210 90 90 y'],
+      ['a segment from the current point', '60 210 90 90 v'],
+      ['an empty line', '90 90 l', ''],
       ['a new subpath', '5 5 m 90 90 l'],
       ['a closed subpath', '90 90 m 5 5 l h'],
       ['a rectangle', '90 90 20 20 re'],
-      ['a comment', '90 90 l % 5 5 m'],
+      ['a comment', '90 90 % 5 5 m\nl % 5 5 m'],
       ['a name', '90 90 l /m gs'],
+      ['a string on the same line', 'S BT (100%) Tj ET 90 90 m'],
       ['operands before their operator', '90 90', 'l'],
       ['an operator in two parts', bytes('90 90 20 20 r'), bytes('e\n')],
       ['a number in two parts', bytes('9'), bytes('0 90 l\n')],
@@ -345,18 +349,44 @@ describe('Vector Graphics', () => {
       expect(docData.join('')).toContain('130 90 170 90 210 90 c');
     });
 
-    test.each(['f*', 'W n', '90 l', '(5 5 m) Tj'])(
-      'keeps the v operator after addContent(%j)',
-      (data) => {
-        const docData = logData(document);
+    test.each([
+      'f*',
+      'W n',
+      '90 l',
+      '(5 5 m) Tj',
+      '(5 % m) Tj',
+      '((a) 5 5 m) Tj',
+      'BI /W 1 /H 1 /BPC 8 /CS /G ID 5 5 m EI',
+    ])('keeps the v operator after addContent(%j)', (data) => {
+      const docData = logData(document);
 
-        document.moveTo(30, 210).addContent(data);
-        document.quadraticCurveTo(150, 90, 210, 90).stroke();
-        document.end();
+      document.moveTo(30, 210).addContent(data);
+      document.quadraticCurveTo(150, 90, 210, 90).stroke();
+      document.end();
 
-        expect(docData.join('')).toContain('150 90 210 90 v');
-      },
-    );
+      expect(docData.join('')).toContain('150 90 210 90 v');
+    });
+
+    test('writes nothing when a number is rejected', () => {
+      document.moveTo(10, 10).lineTo(40, 10).closePath();
+      const { length } = document.page.content.buffer;
+
+      expect(() => document.quadraticCurveTo(NaN, 0, 5, 5)).toThrow(
+        'unsupported number: NaN',
+      );
+      expect(document.page.content.buffer).toHaveLength(length);
+    });
+
+    test('keeps the v operator on a page that can only be written to', () => {
+      const { page } = document;
+      const write = vi.fn();
+
+      document.page = { write };
+      document.moveTo(60, 540).quadraticCurveTo(60, 60, 540, 60);
+      document.page = page;
+
+      expect(write).toHaveBeenLastCalledWith('60 60 540 60 v');
+    });
 
     test('keeps the current point per page', () => {
       const doc = new PDFDocument({
