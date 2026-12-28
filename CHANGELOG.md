@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix annotations given a spot color by name, such as `highlight()` with `color`, writing a reference to the color space as their color. Highlights came out invisible; the spot color's CMYK alternate is now used
 - Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
 - Fix empty streams dropping `stream`/`endstream` and producing invalid PDF objects. An uncompressed 0-byte stream (such as an empty file attached with `compress: false`, including with RC4 encryption or `objectStreams: true`) wrote `/Length 0` with no `stream`/`endstream`, so viewers like pdf.js rejected the attachment, and `PDFReference.end('')` (such as an empty tiling pattern stream) skipped writing a stream altogether
 - Fix wrapping, alignment and justification of text with `horizontalScaling`
