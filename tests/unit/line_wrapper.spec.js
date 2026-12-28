@@ -368,6 +368,48 @@ describe('LineWrapper', () => {
     },
   );
 
+  describe('indent options changed in continued text', () => {
+    const positions = (first, next, y = 0) => {
+      const drawn = [];
+      const fragment = document._fragment;
+      document._fragment = function (text, x, ...args) {
+        drawn.push([text.trim(), x]);
+        return fragment.call(this, text, x, ...args);
+      };
+      document.font('Courier', 10); // six points per character
+      document.text('Name ', 0, y, { width: 240, ...first, continued: true });
+      document.text('Ann\nCity of', { ...next, continued: true });
+      document.text(' Oslo\nEnd');
+      return drawn;
+    };
+    const all = { indent: 12, indentAllLines: true };
+
+    test.each([
+      [{}, all, [0, 30, 12, 54, 12]],
+      [{ indent: 12 }, { indentAllLines: true }, [12, 42, 12, 54, 12]],
+      [all, { indentAllLines: false }, [12, 42, 12, 54, 12]],
+      [all, { indent: 20 }, [12, 42, 20, 62, 20]],
+    ])('new paragraphs use the new indent, %j then %j', (first, next, xs) => {
+      const names = ['Name', 'Ann', 'City of', 'Oslo', 'End'];
+      expect(positions(first, next)).toEqual(names.map((n, i) => [n, xs[i]]));
+    });
+
+    test.each([
+      [all, {}],
+      [{}, all],
+    ])('a page break keeps the indent, %j then %j', (first, next) => {
+      const lineHeight = document.font('Courier', 10).currentLineHeight(true);
+      const y = document.page.maxY() - lineHeight * 1.5;
+      const drawn = positions(first, next, y);
+      expect(document.bufferedPageRange().start).toBe(1);
+      expect(drawn.slice(2)).toEqual([
+        ['City of', 12],
+        ['Oslo', 54],
+        ['End', 12],
+      ]);
+    });
+  });
+
   test('indentAllLines keeps the indent when the text is continued', () => {
     const geometry = [];
     const line = document._line;
