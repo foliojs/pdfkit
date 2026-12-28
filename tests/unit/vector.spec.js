@@ -254,6 +254,7 @@ describe('Vector Graphics', () => {
             .lineWidth(2)
             .dash(5)
             .strokeColor('red')
+            .strokeOpacity(0.5)
             .quadraticCurveTo(60, 60, 540, 60),
         '60 220 220 60 540 60 c',
       ],
@@ -328,16 +329,10 @@ describe('Vector Graphics', () => {
     test.each([
       ['a segment', '60 210 90 90 y'],
       ['a segment from the current point', '60 210 90 90 v'],
-      ['an empty line', '90 90 l', ''],
-      ['a new subpath', '5 5 m 90 90 l'],
-      ['a closed subpath', '90 90 m 5 5 l h'],
+      ['a new subpath', '5 5 m', '90 90 l'],
+      ['a closed subpath', '90 90 m', '5 5 l', 'h'],
       ['a rectangle', '90 90 20 20 re'],
-      ['a comment', '90 90 % 5 5 m\nl % 5 5 m'],
-      ['a name', '90 90 l /m gs'],
-      ['a string on the same line', 'S BT (100%) Tj ET 90 90 m'],
-      ['operands before their operator', '90 90', 'l'],
-      ['an operator in two parts', bytes('90 90 20 20 r'), bytes('e\n')],
-      ['a number in two parts', bytes('9'), bytes('0 90 l\n')],
+      ['bytes', bytes('90 90 l\n')],
     ])('continues after addContent() writes %s', (name, ...writes) => {
       const docData = logData(document);
 
@@ -350,22 +345,30 @@ describe('Vector Graphics', () => {
     });
 
     test.each([
-      'f*',
-      'W n',
-      '90 l',
-      '(5 5 m) Tj',
-      '(5 % m) Tj',
-      '((a) 5 5 m) Tj',
-      'BI /W 1 /H 1 /BPC 8 /CS /G ID 5 5 m EI',
-    ])('keeps the v operator after addContent(%j)', (data) => {
-      const docData = logData(document);
+      ['a painted path', 'f*'],
+      ['a clipped path', 'W n'],
+      ['a missing operand', '90 l'],
+      ['several operators at once', '5 5 m 90 90 l'],
+      ['a comment', '% 5 5 m'],
+      ['an operator in two parts', bytes('90 90 20 20 r'), bytes('e\n')],
+      ['a number in two parts', bytes('9'), bytes('0 90 l\n')],
+      ['no final line feed', bytes('90 90 l ')],
+      ['a string over several lines', 'S BT (a', '5 5 m', '1%) Tj ET 9 9 m'],
+      ['an image', 'S BI /W 1 /H 6 /BPC 8 /CS /G ID', '5 5 m', 'EI 9 9 m'],
+      ['a curve and closePath', '60 210 90 90 v', 'h'],
+    ])(
+      'keeps the v operator after addContent() writes %s',
+      (name, ...writes) => {
+        const docData = logData(document);
 
-      document.moveTo(30, 210).addContent(data);
-      document.quadraticCurveTo(150, 90, 210, 90).stroke();
-      document.end();
+        document.moveTo(30, 210);
+        writes.forEach((data) => document.addContent(data));
+        document.quadraticCurveTo(150, 90, 210, 90).stroke();
+        document.end();
 
-      expect(docData.join('')).toContain('150 90 210 90 v');
-    });
+        expect(docData.join('')).toContain('150 90 210 90 v');
+      },
+    );
 
     test('writes nothing when a number is rejected', () => {
       document.moveTo(10, 10).lineTo(40, 10).closePath();
