@@ -212,7 +212,19 @@ describe('Vector Graphics', () => {
             .lineTo(40, 10)
             .closePath()
             .quadraticCurveTo(40, 70, 70, 10),
-        '30 50 50 50 70 10 c',
+        'h\n10 10 m\n30 50 50 50 70 10 c',
+      ],
+      [
+        'after each of several closed subpaths',
+        (doc) =>
+          doc
+            .moveTo(10, 10)
+            .lineTo(40, 10)
+            .closePath()
+            .quadraticCurveTo(40, 70, 70, 10)
+            .closePath()
+            .quadraticCurveTo(10, 40, 40, 40),
+        'h\n10 10 m\n10 30 20 40 40 40 c',
       ],
       [
         'after rect',
@@ -241,9 +253,18 @@ describe('Vector Graphics', () => {
             .lineWidth(2)
             .dash(5)
             .strokeColor('red')
-            .save()
-            .restore()
             .quadraticCurveTo(60, 60, 540, 60),
+        '60 220 220 60 540 60 c',
+      ],
+      [
+        'with controls rounded only once',
+        (doc) =>
+          doc.moveTo(0, 0).quadraticCurveTo(0.00000074, 0, 0.000003, 0.000001),
+        '0 0 0.000001 0 0.000003 0.000001 c',
+      ],
+      [
+        'from numeric strings',
+        (doc) => doc.moveTo(60, 540).quadraticCurveTo('60', '60', '540', '60'),
         '60 220 220 60 540 60 c',
       ],
     ])('draws the equivalent cubic %s', (name, draw, curve) => {
@@ -286,6 +307,20 @@ describe('Vector Graphics', () => {
         expect(docData.join('')).toContain('60 60 540 60 v');
       },
     );
+
+    test.each([
+      ['a transform', (doc) => doc.translate(10, 10)],
+      ['a transform and closePath', (doc) => doc.translate(10, 10).closePath()],
+      ['restore', (doc) => doc.save().scale(2).lineTo(9, 9).restore()],
+    ])('keeps the v operator after %s inside the path', (name, change) => {
+      const docData = logData(document);
+
+      change(document.moveTo(60, 540).lineTo(540, 60));
+      document.quadraticCurveTo(60, 60, 540, 60).stroke();
+      document.end();
+
+      expect(docData.join('')).toContain('60 60 540 60 v');
+    });
 
     const bytes = (text) => new TextEncoder().encode(text);
 
