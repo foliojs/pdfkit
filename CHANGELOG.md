@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Fix `doc.quadraticCurveTo()` drawing a different curve from the quadratic one it was given. It wrote the control point to the PDF `v` operator, which draws a cubic whose first control point is the current point, so the same curve drawn forward and in reverse did not overlap, as reported in #550. It now draws the equivalent cubic curve, as SVG `Q` paths already do since #1835
+- Fix `doc.quadraticCurveTo()` drawing a different curve from the quadratic one it was given (#550)
 - Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
 - Fix empty streams dropping `stream`/`endstream` and producing invalid PDF objects. An uncompressed 0-byte stream (such as an empty file attached with `compress: false`, including with RC4 encryption or `objectStreams: true`) wrote `/Length 0` with no `stream`/`endstream`, so viewers like pdf.js rejected the attachment, and `PDFReference.end('')` (such as an empty tiling pattern stream) skipped writing a stream altogether
 - Fix wrapping, alignment and justification of text with `horizontalScaling`
