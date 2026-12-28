@@ -549,6 +549,23 @@ Q
       ]);
     });
 
+    test.each([
+      ['aa bb', { wordSpacing: 10 }, 40],
+      ['aa  bb ', { wordSpacing: 10 }, 56],
+      ['aa bb', { wordSpacing: 10, horizontalScaling: 50 }, 20],
+      ['aa bb', {}, 30],
+    ])(
+      'lineBreak false moves the cursor to the end of %j with %j',
+      (text, options, expected) => {
+        document.font('Courier', 10); // six points per character
+        document
+          .text(text, 0, 0, { lineBreak: false, ...options })
+          .text('cc', { lineBreak: false });
+        const [, line] = parseTextStreams(collectPdf(document));
+        expect(line).toMatchObject({ text: 'cc', x: expected });
+      },
+    );
+
     test('justified text with horizontalScaling fills the line', () => {
       const docData = logData(document);
       const text =
