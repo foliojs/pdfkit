@@ -639,6 +639,64 @@ describe('LineWrapper', () => {
     });
   });
 
+  describe('font after a page break - #922', () => {
+    const wrapFonts = (text) => {
+      const wrapper = new LineWrapper(document, { width: 200 });
+      const fonts = [];
+      wrapper.on('line', () => {
+        fonts.push([document.page, document._font.name, document._fontSize]);
+        document.y += document.currentLineHeight(true);
+      });
+      wrapper.wrap(text, { width: 200 });
+      return fonts;
+    };
+
+    test('is not changed by a pageAdded listener', () => {
+      document.on('pageAdded', () => {
+        document.font('Helvetica', 7).text('header', 0, 0);
+      });
+      document.font('Times-Bold', 20);
+      const first = document.page;
+      document.y = first.maxY() - 2 * document.currentLineHeight(true);
+
+      const fonts = wrapFonts('one\ntwo\nthree\nfour');
+
+      expect(fonts.map(([page]) => page === first)).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
+      fonts.forEach(([, name, size]) => {
+        expect([name, size]).toEqual(['Times-Bold', 20]);
+      });
+      expect([document._font.name, document._fontSize]).toEqual([
+        'Times-Bold',
+        20,
+      ]);
+    });
+
+    test('is not changed when the text starts on the new page', () => {
+      document.on('pageAdded', () => document.font('Helvetica', 7));
+      document.font('Times-Bold', 20);
+      document.y = document.page.maxY();
+
+      const [[, name, size]] = wrapFonts('one');
+
+      expect([name, size]).toEqual(['Times-Bold', 20]);
+    });
+
+    test('is not reset to the font of the page options', () => {
+      document.addPage({ margin: 0, font: 'Courier', fontSize: 9 });
+      document.font('Times-Bold', 20);
+      document.y = document.page.maxY();
+
+      const [[, name, size]] = wrapFonts('one');
+
+      expect([name, size]).toEqual(['Times-Bold', 20]);
+    });
+  });
+
   describe('a word that ends in a soft hyphen', () => {
     const wrapLines = (text, options) => {
       const wrapper = new LineWrapper(document, options);
