@@ -274,6 +274,56 @@ describe('Vector Graphics', () => {
       },
     );
 
+    test.each([
+      ['a segment', (doc) => doc.addContent('60 210 90 90 y')],
+      ['a new subpath', (doc) => doc.addContent('5 5 m 90 90 l')],
+      ['a closed subpath', (doc) => doc.lineTo(90, 90).addContent('h')],
+      ['a rectangle', (doc) => doc.addContent('90 90 20 20 re')],
+      ['a painted path', (doc) => doc.addContent('f*')],
+      ['page content', (doc) => doc.page.write('60 210 90 90 y') ?? doc],
+      [
+        'a segment before closePath()',
+        (doc) => doc.addContent('5 5 m').lineTo(90, 90).closePath(),
+      ],
+    ])('keeps the v operator after %s written directly', (name, write) => {
+      const docData = logData(document);
+
+      write(document.moveTo(30, 210)).quadraticCurveTo(150, 90, 210, 90);
+      document.stroke().end();
+
+      expect(docData.join('')).toContain('150 90 210 90 v');
+    });
+
+    test('draws the equivalent cubic once the current point is known again', () => {
+      const docData = logData(document);
+
+      document
+        .moveTo(30, 210)
+        .addContent('60 210 90 90 y')
+        .lineTo(60, 540)
+        .quadraticCurveTo(60, 60, 540, 60)
+        .stroke();
+      document.end();
+
+      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
+    });
+
+    test('keeps the current point across content without path operators', () => {
+      const docData = logData(document);
+
+      document
+        .moveTo(60, 540)
+        .lineWidth(2)
+        .dash(5)
+        .strokeColor('red')
+        .addContent('/Gs1 gs 1 0 0 rg')
+        .quadraticCurveTo(60, 60, 540, 60)
+        .stroke();
+      document.end();
+
+      expect(docData.join('')).toContain('60 220 220 60 540 60 c');
+    });
+
     test('keeps the current point across save() and restore()', () => {
       const docData = logData(document);
 
