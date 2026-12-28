@@ -549,6 +549,40 @@ Q
       ]);
     });
 
+    test.each([
+      ['Hello', ' one two three four', 6],
+      ['Hello ', 'one two three four', 0],
+    ])(
+      'justified continued text keeps the space between %j and %j',
+      (first, second, spaceWidth) => {
+        document.font('Courier', 10); // six points per character
+        const underlines = vi.spyOn(document, 'lineTo');
+        document
+          .text(first, 0, 0, { width: 132, align: 'justify', continued: true })
+          .text(second, { underline: true });
+
+        // "one two three" is 11 characters wide without its spaces, and the
+        // rest of the line is shared by the gaps between its words
+        const start = first.length * 6;
+        const gaps = spaceWidth ? 3 : 2;
+        const gap = (132 - start - 11 * 6) / gaps;
+        const [, line] = parseTextStreams(collectPdf(document));
+        expect(line.text).toBe('onetwothree');
+        expect(line.x).toBeCloseTo(start + (spaceWidth ? gap : 0), 3);
+        // the underline goes on from the previous segment to the right edge
+        expect(underlines.mock.calls[0][0]).toBeCloseTo(132, 3);
+      },
+    );
+
+    test('a justified line without room to stretch keeps one leading space', () => {
+      document.font('Courier', 10); // six points per character
+      document
+        .text('Hello', 0, 0, { width: 84, align: 'justify', continued: true })
+        .text(' one two-three');
+      const [, line] = parseTextStreams(collectPdf(document));
+      expect(line).toMatchObject({ text: ' one two-', x: 30 });
+    });
+
     test('justified text with horizontalScaling fills the line', () => {
       const docData = logData(document);
       const text =
