@@ -350,6 +350,26 @@ describe('LineWrapper', () => {
     },
   );
 
+  test('an empty continued segment does not move the next one', () => {
+    const starts = [];
+    const line = document._line;
+    document._line = function (text, ...args) {
+      starts.push([text, document.x]);
+      line(text, ...args);
+    };
+    document.font('Courier', 10); // six points per character
+    document
+      .text('', 0, 0, { continued: true })
+      .text('Hello ', { continued: true })
+      .text('', { continued: true })
+      .text('', { continued: true })
+      .text('world');
+    expect(starts).toEqual([
+      ['Hello ', 0],
+      ['world', 36],
+    ]);
+  });
+
   test('indentAllLines keeps the indent when the text is continued', () => {
     const geometry = [];
     const line = document._line;
