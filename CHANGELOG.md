@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix text, measuring, `moveDown()`, lists and tables in a document created with `font: null` failing with `Cannot read properties of null` before a font is selected. They now throw an error saying that no font is set, and the docs show how to start a document with an embedded font instead. Fixes #1647
 - Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
 - Fix empty streams dropping `stream`/`endstream` and producing invalid PDF objects. An uncompressed 0-byte stream (such as an empty file attached with `compress: false`, including with RC4 encryption or `objectStreams: true`) wrote `/Length 0` with no `stream`/`endstream`, so viewers like pdf.js rejected the attachment, and `PDFReference.end('')` (such as an empty tiling pattern stream) skipped writing a stream altogether
 - Fix wrapping, alignment and justification of text with `horizontalScaling`
