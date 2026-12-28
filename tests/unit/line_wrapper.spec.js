@@ -408,6 +408,19 @@ describe('LineWrapper', () => {
 
     test.each([
       [all, {}],
+      [all, { indentAllLines: false }],
+    ])('a column break keeps the indent, %j then %j', (first, next) => {
+      const lineHeight = document.font('Courier', 10).currentLineHeight(true);
+      const columns = { columns: 2, columnGap: 20, height: lineHeight * 1.5 };
+      const drawn = positions({ ...first, ...columns }, next);
+      expect(drawn.slice(2)).toEqual([
+        ['City of', 142],
+        ['Oslo', 184],
+      ]);
+    });
+
+    test.each([
+      [all, {}],
       [{}, all],
     ])('a page break keeps the indent, %j then %j', (first, next) => {
       const lineHeight = document.font('Courier', 10).currentLineHeight(true);
