@@ -369,7 +369,7 @@ describe('LineWrapper', () => {
   );
 
   describe('indent options changed in continued text', () => {
-    const positions = (first, next, y = 0) => {
+    const positions = (first, next, y = 0, middle = 'Ann\nCity of') => {
       const drawn = [];
       const fragment = document._fragment;
       document._fragment = function (text, x, ...args) {
@@ -378,7 +378,7 @@ describe('LineWrapper', () => {
       };
       document.font('Courier', 10); // six points per character
       document.text('Name ', 0, y, { width: 240, ...first, continued: true });
-      document.text('Ann\nCity of', { ...next, continued: true });
+      document.text(middle, { ...next, continued: true });
       document.text(' Oslo\nEnd');
       return drawn;
     };
@@ -392,6 +392,18 @@ describe('LineWrapper', () => {
     ])('new paragraphs use the new indent, %j then %j', (first, next, xs) => {
       const names = ['Name', 'Ann', 'City of', 'Oslo', 'End'];
       expect(positions(first, next)).toEqual(names.map((n, i) => [n, xs[i]]));
+    });
+
+    test('a long word is split to the width left by the new indent', () => {
+      const next = { indent: 6, indentAllLines: true };
+      expect(positions({ width: 60 }, next, 0, 'Ann\nABCDEFGHIJ')).toEqual([
+        ['Name', 0],
+        ['Ann', 30],
+        ['ABCDEFGHI', 6],
+        ['J', 6],
+        ['Oslo', 12],
+        ['End', 6],
+      ]);
     });
 
     test.each([
