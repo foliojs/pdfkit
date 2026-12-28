@@ -691,4 +691,96 @@ describe('LineWrapper', () => {
       ).toEqual(['a', 'computer-', 'screen']);
     });
   });
+
+  describe('a height or page the lines fit exactly - #1208', () => {
+    const drawLines = (text, options) => {
+      const wrapper = new LineWrapper(document, options);
+      const lines = [];
+      wrapper.on('line', (buffer) => {
+        lines.push({
+          text: buffer.trim(),
+          x: document.x,
+          page: document.page,
+        });
+        document.y += document.currentLineHeight(true);
+      });
+      wrapper.wrap(text, options);
+      return lines;
+    };
+
+    describe('height measured at another position', () => {
+      const words = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+      const text = words.join('\n');
+      let height;
+
+      beforeEach(() => {
+        document.font('Courier', 5.5);
+        document.y = 72;
+        height = document.heightOfString(text, { width: 200 });
+        // the last line ends at 379.75, which is exactly a 32-bit float
+        document.y = 333.33;
+      });
+
+      test('draws every line', () => {
+        const lines = drawLines(text, { width: 200, height });
+        expect(lines.map((line) => line.text)).toEqual(words);
+      });
+
+      test('adds no ellipsis', () => {
+        const lines = drawLines(text, { width: 200, height, ellipsis: true });
+        expect(lines.map((line) => line.text)).toEqual(words);
+      });
+
+      test('still leaves out a line that is 0.01 too tall', () => {
+        const lines = drawLines(text, { width: 200, height: height - 0.01 });
+        expect(lines.map((line) => line.text)).toEqual(words.slice(0, -1));
+      });
+    });
+
+    test('draws every line of a text that ends at 0', () => {
+      document.font('Helvetica', 5);
+      document.y = 0;
+      const height = document.heightOfString('a\nb\nc', { width: 100 });
+      document.y = -height;
+      const lines = drawLines('a\nb\nc', { width: 100, height });
+      expect(lines.map((line) => line.text)).toEqual(['a', 'b', 'c']);
+    });
+
+    test('starts in the first column', () => {
+      document.font('Courier', 6.5);
+      document.y = 72;
+      const height = document.currentLineHeight(true);
+      const options = { width: 210, columns: 2, columnGap: 10 };
+      const lines = drawLines('a\nb', { ...options, height });
+      expect(lines.map((line) => line.x)).toEqual([0, 110]);
+    });
+
+    test('goes on in the next column', () => {
+      // one line fits below y 72
+      document = new PDFDocument({ size: [300, 78.8575], margin: 0 });
+      document.font('Courier', 6.5);
+      document.y = 72;
+      const first = document.page;
+      const options = { width: 210, columns: 2, columnGap: 10 };
+      const wrapper = new LineWrapper(document, options);
+      document.y += 1;
+      wrapper.wrap('a', options);
+      expect(wrapper.column).toBe(2);
+      expect(document.page).toBe(first);
+    });
+
+    test('fills every page', () => {
+      document = new PDFDocument({
+        size: [300, 20.65],
+        margins: { top: 0.2, bottom: 9.9, left: 0, right: 0 },
+        font: 'Courier',
+      });
+      document.fontSize(5); // two lines on a page
+      const lines = drawLines('a\nb\nc\nd', { width: 200 });
+      const pages = lines.map((line) => line.page);
+      expect(pages[1]).toBe(pages[0]);
+      expect(pages[2]).not.toBe(pages[0]);
+      expect(pages[3]).toBe(pages[2]);
+    });
+  });
 });
