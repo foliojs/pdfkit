@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Fix `continued` text starting every paragraph after a line break where the previous segment ended, and drawing the next segment over it. Those paragraphs now start at the left edge, or at their `indent`
+- Fix paragraphs after a line break in `continued` text starting where the previous segment ended instead of at the left edge or their `indent`
 - Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
 - Fix empty streams dropping `stream`/`endstream` and producing invalid PDF objects. An uncompressed 0-byte stream (such as an empty file attached with `compress: false`, including with RC4 encryption or `objectStreams: true`) wrote `/Length 0` with no `stream`/`endstream`, so viewers like pdf.js rejected the attachment, and `PDFReference.end('')` (such as an empty tiling pattern stream) skipped writing a stream altogether
 - Fix wrapping, alignment and justification of text with `horizontalScaling`
