@@ -22,11 +22,10 @@ pdfkit is organized in the following folders:
 - `tests/unit`: Tests behavior of specific classes / methods.
 - `tests/visual`: Compare the pdf output against a reference.
 
-**Working on your first Pull Request?** You can learn how from this _free_ series [How to Contribute to an Open Source Project on GitHub](https://egghead.io/series/how-to-contribute-to-an-open-source-project-on-github)
 
 ## Setting Up the project locally
 
-To install the project you need to have `node`
+To install the project you need to have [Node.js](https://nodejs.org/) and [`yarn`](https://yarnpkg.com/getting-started) installed on your system.
 
 1.  [Fork](https://help.github.com/articles/fork-a-repo/) the project, clone your fork:
 
@@ -40,7 +39,7 @@ To install the project you need to have `node`
 
 2.  `yarn install` to install dependencies
 3.  `yarn build` to build the library
-4.  `yarn browserify-example` to build the browser demo (check examples/browserify/browser.html)
+4.  `yarn playground:dev` to run the browser demo (check examples/playground)
 5.  `cd examples` and run each of the examples using `node <example-name>.js`
     
 > Tip: Keep your `master` branch pointing at the original repository and make
@@ -84,7 +83,7 @@ Code style commands
 
 ## Documentation
 
-See `README.md` in the `docs` subdirectory for more information.
+The PDFKit guide / developer documentation can be found in the `docs` subdirectory. Its `README.md` contains instructions on how to generate it.
 
 ## Submitting a Pull Request
 
@@ -92,5 +91,14 @@ Please go through existing issues and pull requests to check if somebody else is
 
 Also, make sure to run the tests and lint the code before you commit your changes.
 
-> Tests should be added to check the changed behavior even if is a bug fix.
+All PRs must contain:
+ 
+ - A pdfkit script demonstrating the affected behavior. A shareable link generated at https://pdfkit.org/examples/playground/dist/index.html is preferred.
+ - If is a specification compliance change, include a reference to the relevant specification AND the message of the validator (verapdf or other)
+ - Tests, preferably unit tests. The exemption is for documentation or dependency only changes
+ - A CHANGELOG entry, with a short summary of the changes. Just the "what", not the "why" or "how". Point to issue(s) if applicable.
+ - Updated documentation, if necessary
+
+
+IMPORTANT: PR with smaller / single focused code changes is most likely to be accepted. Large changes crossing multiple files, changing interfaces, even private ones, are less likely to be accepted without thorough discussion.
 
