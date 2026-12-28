@@ -350,6 +350,27 @@ describe('LineWrapper', () => {
     },
   );
 
+  test.each([[{}], [{ lineGap: 4, paragraphGap: 7 }], [{ indent: 12 }]])(
+    'an empty text ends a continued line like any other text with %j',
+    (options) => {
+      const yAfter = (last) => {
+        document.text('Name: ', 0, 100, { ...options, continued: true });
+        document.text(last);
+        return document.y;
+      };
+      expect(yAfter('')).toBe(yAfter('Ann'));
+      expect(yAfter(null)).toBe(yAfter('Ann'));
+    },
+  );
+
+  test('an empty text without a line to end keeps the cursor', () => {
+    document.text('', 0, 100, { continued: true }).text('');
+    expect(document.y).toBe(100);
+    // an empty text at a position only moves the cursor there
+    document.text('Name: ', 0, 100, { continued: true }).text('', 50, 300);
+    expect(document.y).toBe(300);
+  });
+
   test('indentAllLines keeps the indent when the text is continued', () => {
     const geometry = [];
     const line = document._line;
