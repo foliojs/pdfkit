@@ -181,6 +181,29 @@ describe('Annotations', () => {
     });
   });
 
+  describe('link annotation Contents', () => {
+    test.each([
+      ['link', (doc, o) => doc.link(100, 100, 100, 20, 'http://a.com', o)],
+      ['goTo', (doc, o) => doc.goTo(100, 100, 100, 20, 'chapter', o)],
+      [
+        'annotate',
+        (doc, o) =>
+          doc.annotate(100, 100, 100, 20, {
+            ...o,
+            Subtype: 'Link',
+            Dest: 'chapter',
+          }),
+      ],
+    ])('%s writes a plain string as a text string', (_name, add) => {
+      const docData = logData(document);
+
+      add(document, { Contents: 'Terms (2026' });
+      document.end();
+
+      expect(docData.join('\n')).toContain('/Contents (Terms \\(2026)');
+    });
+  });
+
   describe('markup annotation Contents', () => {
     // ISO 32000-1, 12.5.6.2: the Contents entry of a markup annotation is the
     // text displayed when its pop-up window is opened

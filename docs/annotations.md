@@ -28,7 +28,8 @@ and `'Insert'`.
 
 The `highlight`, `underline`, `strike`, `lineAnnotation`, `rectAnnotation`
 and `ellipseAnnotation` methods take a `Contents` option, the text that
-viewers show in the pop-up note of the annotation.
+viewers show in the pop-up note of the annotation. The `link` and `goTo` methods
+take it too, as the description of the link for assistive technology.
 
 If you are adding an annotation to a piece of text, such as a link or
 underline, you will need to know the width and height of the text in order to
