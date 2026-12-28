@@ -141,6 +141,31 @@ describe('LineWrapper', () => {
     expect(wrapperOutput).toBe('A\nB\nC…');
   });
 
+  test.each([
+    ['one two three\nfour', 60, 2, ['one two ', 'three…']],
+    ['one two threes\nfour', 36, 3, ['one ', 'two ', 'three…']],
+    ['one two three\nfour', 60, 3, ['one two ', 'three\n', 'four']],
+    ['one two three', 60, 2, ['one two ', 'three']],
+  ])(
+    'a word that wraps onto the last line gets the ellipsis when text follows: %j (width %i, %i lines)',
+    (text, width, lineCount, expected) => {
+      document.font('Courier', 10); // six points per character
+      const lineHeight = document.currentLineHeight(true);
+      const wrapper = new LineWrapper(document, {
+        width,
+        height: lineHeight * lineCount,
+        ellipsis: true,
+      });
+      const lines = [];
+      wrapper.on('line', (line) => {
+        lines.push(line);
+        document.y += lineHeight;
+      });
+      wrapper.wrap(text, {});
+      expect(lines).toEqual(expected);
+    },
+  );
+
   test('emits events in order for a single-line text', () => {
     const wrapper = new LineWrapper(document, { width: 300 });
     const events = [];
