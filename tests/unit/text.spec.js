@@ -731,6 +731,19 @@ Q
   });
 
   describe('lineGap option', () => {
+    test('moveDown and moveUp include the gap in each line', () => {
+      document.lineGap(6);
+      const top = document.y;
+      const lineHeight = document.heightOfString('line');
+
+      for (const lines of [2, 0.5, 0]) {
+        document.moveDown(lines);
+        expect(document.y).toBeCloseTo(top + lines * lineHeight);
+        document.moveUp(lines);
+        expect(document.y).toBeCloseTo(top);
+      }
+    });
+
     test.each([0, 5])(
       '%s overrides the document line gap in text and measurements',
       (lineGap) => {
