@@ -1220,6 +1220,52 @@ describe('width of drawn lines - #1174', () => {
     },
   );
 
+  test('justified words that kern when joined still end at the width', () => {
+    const doc = newDoc().font('tests/fonts/Roboto-Regular.ttf');
+    const options = { width: 200, align: 'justify', underline: true };
+    const [line] = draw(doc, 'FULL Tall '.repeat(8), options);
+    expect(line.underlineTo).toBeCloseTo(X + 200, 2);
+  });
+
+  test('justified right-to-left text starts and ends at the right - #1447', () => {
+    const doc = newDoc().font('tests/fonts/NotoKufiArabic-Subset.ttf');
+    const encode = vi.spyOn(doc._font, 'encode');
+    const [line, lastLine] = draw(doc, 'هذا نص عربي هذا نص', {
+      width: 80,
+      align: 'justify',
+      features: ['rtla'],
+      underline: true,
+    });
+
+    expect(line.text).toBe('هذا نص عربي');
+    expect(encode.mock.calls.slice(0, 3).map(([word]) => word)).toEqual([
+      'عربي',
+      'نص',
+      'هذا',
+    ]);
+    expect(line.underlineTo).toBeCloseTo(X + 80, 1);
+    expect(lastLine.underlineTo).toBeCloseTo(X + 80, 1);
+  });
+
+  test('a single right-to-left word on a justified line is at the right', () => {
+    const doc = newDoc().font('tests/fonts/NotoKufiArabic-Subset.ttf');
+    const [line] = draw(doc, 'عربي عربي', {
+      width: 40,
+      align: 'justify',
+      features: ['rtla'],
+      underline: true,
+    });
+    expect(line.text).toBe('عربي');
+    expect(line.underlineTo).toBeCloseTo(X + 40, 1);
+  });
+
+  test('wordSpacing keeps the order of right-to-left words', () => {
+    const doc = newDoc().font('tests/fonts/NotoKufiArabic-Subset.ttf');
+    const encode = vi.spyOn(doc._font, 'encode');
+    draw(doc, 'هذا نص', { wordSpacing: 2, features: ['rtla'] });
+    expect(encode.mock.calls.map(([word]) => word)).toEqual(['نص', 'هذا']);
+  });
+
   test('an underline runs on into a continued segment', () => {
     const doc = newDoc();
     const [first, second] = draw(
