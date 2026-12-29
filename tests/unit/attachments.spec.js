@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
@@ -18,6 +21,23 @@ describe('file', () => {
     document = new PDFDocument({
       info: { CreationDate: date },
     });
+  });
+
+  test('uses the last modification time of a file on disk', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pdfkit-attachment-'));
+    try {
+      const path = join(dir, 'report.txt');
+      writeFileSync(path, 'report');
+      utimesSync(path, date, date);
+
+      const docData = logData(document);
+      document.file(path);
+      document.end();
+
+      expect(docData.join('')).toContain('/ModDate (D:20180201000000Z)');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test('with name and type', () => {
