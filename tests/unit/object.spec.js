@@ -20,6 +20,19 @@ describe('PDFObject', () => {
       expect(result).toMatchInlineSnapshot(`"(þÿ±²³´)"`);
     });
 
+    test('byte array', () => {
+      const bytes = new Uint8Array([0x00, 0x7f, 0xff]);
+      expect(PDFObject.convert(bytes)).toEqual('<007fff>');
+    });
+
+    test('byte array is encrypted like any other string', () => {
+      const invert = (bytes) => bytes.map((byte) => byte ^ 0xff);
+      const bytes = new Uint8Array([0x00, 0x7f, 0xff]);
+      expect(PDFObject.convert({ a: bytes }, invert)).toEqual(
+        '<<\n/a <ff8000>\n>>',
+      );
+    });
+
     test('dictionary omits keys whose value is undefined', () => {
       expect(PDFObject.convert({ a: 1, b: undefined, c: 2 })).toEqual(
         '<<\n/a 1\n/c 2\n>>',

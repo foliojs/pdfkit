@@ -502,6 +502,26 @@ describe('PDFSecurity', () => {
     });
   });
 
+  describe('initialization vector', () => {
+    test.each(['1.6', '1.7', '1.7ext3', '1.7ext8'])(
+      'PDF %s uses a new one for every string of an object',
+      (pdfVersion) => {
+        const security = new PDFSecurity(createMockDocument(), {
+          userPassword: 'test',
+          pdfVersion,
+        });
+
+        const encryptFn = security.getEncryptFn(1, 0);
+        const plaintext = Buffer.from('Test data');
+        const first = encryptFn(plaintext);
+        const second = encryptFn(plaintext);
+
+        expect(first.slice(0, 16)).not.toEqual(second.slice(0, 16));
+        expect(first.slice(16)).not.toEqual(second.slice(16));
+      },
+    );
+  });
+
   describe('end', () => {
     test('calls dictionary.end', () => {
       const doc = createMockDocument();

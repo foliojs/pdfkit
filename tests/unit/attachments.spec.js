@@ -1,3 +1,4 @@
+import { cbc } from '@noble/ciphers/aes.js';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
@@ -337,6 +338,42 @@ describe('file', () => {
 
     // the metadata differs, so the reference is not reused
     expect(numFiles.length).toEqual(2);
+  });
+
+  test.each([
+    {
+      label: 'RC4',
+      pdfVersion: '1.4',
+      // RC4 decrypts with the same operation that encrypts
+      decrypt: (security, id, bytes) => security.getEncryptFn(id, 0)(bytes),
+    },
+    {
+      label: 'AES-256',
+      pdfVersion: '1.7ext8',
+      decrypt: (security, id, bytes) =>
+        cbc(security.encryptionKey, bytes.slice(0, 16)).decrypt(
+          bytes.slice(16),
+        ),
+    },
+  ])('encrypts the checksum with $label', async ({ pdfVersion, decrypt }) => {
+    const doc = new PDFDocument({
+      info: { CreationDate: date },
+      pdfVersion,
+      userPassword: 'secret',
+    });
+    doc.file(Buffer.from('example text'), { name: 'file.txt' });
+    const pdf = (await renderPdf(doc)).toString('latin1');
+
+    const md5 = createHash('md5').update('example text').digest('hex');
+    expect(pdf).not.toContain(md5);
+
+    const [, id, checkSum] =
+      /(\d+) 0 obj\s*<<\n\/Type \/EmbeddedFile[^]*?\/CheckSum <([^>]*)>/.exec(
+        pdf,
+      );
+    const bytes = new Uint8Array(Buffer.from(checkSum, 'hex'));
+    const decrypted = decrypt(doc._security, Number(id), bytes);
+    expect(Buffer.from(decrypted).toString('hex')).toBe(md5);
   });
 
   test('throws when the ref is missing', () => {
