@@ -1301,3 +1301,31 @@ describe('Symbol and ZapfDingbats vertical metrics - #333', () => {
     },
   );
 });
+
+describe('text after a mark placed with an offset', () => {
+  const X = 50;
+
+  test.each([
+    {},
+    { characterSpacing: 10 },
+    { horizontalScaling: 200 },
+    { characterSpacing: 5, horizontalScaling: 50 },
+    { characterSpacing: 5, wordSpacing: 3 },
+  ])('starts where the text before it ends with %j', (options) => {
+    const doc = new PDFDocument({ compress: false });
+    doc.font('tests/fonts/Montserrat-Bold.otf', 20);
+    // the font has no glyph for q with a dot below, so it moves the dot there
+    const marked = 'aq\u0323';
+    const { characterSpacing = 0, horizontalScaling = 100 } = options;
+    const end =
+      X +
+      doc.widthOfString(marked, options) +
+      (characterSpacing * horizontalScaling) / 100;
+
+    doc.text(`${marked}bc`, X, 50, { lineBreak: false, ...options });
+    const parts = parseTextStreams(collectPdf(doc));
+
+    expect(parts).toHaveLength(3);
+    expect(parts[2].x).toBeCloseTo(end, 5);
+  });
+});

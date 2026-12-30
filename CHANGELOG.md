@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix text after a positioned glyph, such as an accent or a vowel mark, ignoring `characterSpacing` and `horizontalScaling`
+
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01
