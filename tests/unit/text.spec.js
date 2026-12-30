@@ -1000,6 +1000,35 @@ Q
       expect(dataStr).toContain('/StructParent');
     });
 
+    test('should tag goTo text inside Link structure element', () => {
+      const docData = logData(document);
+
+      const linkElement = document.struct('Link', () => {
+        document.text('See chapter 2', 100, 100, { goTo: 'chapter-2' });
+      });
+
+      document.addStructure(linkElement);
+      linkElement.end();
+      document.end();
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/StructParent 1');
+      expect(dataStr).toContain('/Type /OBJR');
+      expect(dataStr).toContain('/Contents (See chapter 2)');
+    });
+
+    test('should not tag goTo text outside Link structure', () => {
+      const docData = logData(document);
+
+      document.text('See chapter 2', 100, 100, { goTo: 'chapter-2' });
+      document.end();
+
+      const dataStr = docData.join('\n');
+      expect(dataStr).toContain('/Subtype /Link');
+      expect(dataStr).not.toContain('/StructParent');
+      expect(dataStr).not.toContain('/Contents (');
+    });
+
     test('should not add StructParent outside Link structure', () => {
       const docData = logData(document);
 
