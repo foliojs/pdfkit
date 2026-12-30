@@ -641,6 +641,27 @@ describe('Annotations', () => {
       );
     });
 
+    test.each([
+      [
+        'the Alt of its Link element',
+        { alt: 'Read chapter 2' },
+        'Read chapter 2',
+      ],
+      ['its destination without an Alt', {}, 'chapter-2'],
+    ])('should describe a tagged goTo with %s', (_name, options, contents) => {
+      const docData = logData(document);
+      const linkElement = document.struct('Link', options);
+      document.addStructure(linkElement);
+
+      document.goTo(100, 100, 100, 20, 'chapter-2', {
+        structParent: linkElement,
+      });
+      linkElement.end();
+      document.end();
+
+      expect(docData.join('\n')).toContain(`/Contents (${contents})`);
+    });
+
     test('should work without structParent (backwards compatibility)', () => {
       const docData = logData(document);
 
