@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix `Symbol` and `ZapfDingbats` being declared with `WinAnsiEncoding` instead of their built-in encoding
+
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01

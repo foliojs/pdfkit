@@ -54,3 +54,28 @@ describe('standard fonts - characters WinAnsi cannot encode', () => {
     expect(textHex('a\u0416b\u{1F600}c').join('')).toBe('6100620063');
   });
 });
+
+describe('standard fonts - Encoding entry', () => {
+  const fontDictionary = (name) => {
+    const doc = new PDFDocument({ font: name });
+    doc.text('abc');
+    const [dictionary] = collectPdf(doc).match(/<<\n\/Type \/Font\n[^>]*>>/);
+    return dictionary;
+  };
+
+  test.each(['Helvetica', 'Courier-Bold', 'Times-Roman'])(
+    '%s uses WinAnsiEncoding',
+    (name) => {
+      expect(fontDictionary(name)).toContain('/Encoding /WinAnsiEncoding');
+    },
+  );
+
+  test.each(['Symbol', 'ZapfDingbats'])(
+    '%s uses its built-in encoding',
+    (name) => {
+      const dictionary = fontDictionary(name);
+      expect(dictionary).toContain(`/BaseFont /${name}`);
+      expect(dictionary).not.toContain('/Encoding');
+    },
+  );
+});
