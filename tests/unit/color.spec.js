@@ -93,6 +93,26 @@ describe('color', function () {
     ]);
   });
 
+  test('spot color with a non-ASCII name', function () {
+    const doc = new PDFDocument();
+    const data = logData(doc);
+    // the low byte of U+767D is a closing brace, a delimiter in PDF
+    doc.addSpotColor('\u767d', 0, 0, 0, 0);
+    doc.end();
+
+    expect(data).toContainChunk([
+      `8 0 obj`,
+      '[/Separation /#E7#99#BD /DeviceCMYK <<\n' +
+        '/Range [0 1 0 1 0 1 0 1]\n' +
+        '/C0 [0 0 0 0]\n' +
+        '/C1 [0 0 0 0]\n' +
+        '/FunctionType 2\n' +
+        '/Domain [0 1]\n' +
+        '/N 1\n' +
+        '>>]',
+    ]);
+  });
+
   test('spot color escapes color name in Separation color space', function () {
     const doc = new PDFDocument();
     const data = logData(doc);

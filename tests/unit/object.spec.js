@@ -47,6 +47,21 @@ describe('PDFObject', () => {
       expect(escapeName('PANTONE 295 C')).toEqual('PANTONE#20295#20C');
     });
 
+    test('should escape every delimiter', () => {
+      expect(escapeName('#%()/<>[]{}')).toEqual(
+        '#23#25#28#29#2F#3C#3E#5B#5D#7B#7D',
+      );
+    });
+
+    test('should write non-ASCII characters as escaped UTF-8', () => {
+      expect(escapeName('Färbe')).toEqual('F#C3#A4rbe');
+      expect(escapeName('Золото')).toEqual(
+        '#D0#97#D0#BE#D0#BB#D0#BE#D1#82#D0#BE',
+      );
+      expect(escapeName('白 1')).toEqual('#E7#99#BD#201');
+      expect(escapeName('😀')).toEqual('#F0#9F#98#80');
+    });
+
     test('should not escape safe characters', () => {
       expect(escapeName('PANTONE-295_C')).toEqual('PANTONE-295_C');
     });
