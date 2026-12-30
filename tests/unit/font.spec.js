@@ -537,6 +537,90 @@ describe('registered font files', () => {
   });
 });
 
+describe('variable font families', () => {
+  const OSWALD = 'tests/fonts/Oswald-Subset.ttf';
+  const CAVEAT = 'tests/fonts/Caveat-Subset.ttf';
+  const load = (doc, ...args) => doc.font(...args)._font;
+
+  test.each([
+    ['paths', (file) => file],
+    ['binary data', (file) => readFileSync(file)],
+  ])('two fonts can have a family of the same name, from %s', (_, source) => {
+    const doc = new PDFDocument({ font: null });
+
+    expect(load(doc, source(OSWALD), 'Bold').name).toBe('Oswald-Regular');
+    expect(load(doc, source(CAVEAT), 'Bold').name).toBe('Caveat-Regular');
+  });
+
+  test('two families of one font are different fonts', () => {
+    const doc = new PDFDocument({ font: null });
+    const regular = load(doc, OSWALD, 'Regular');
+    const regularWidth = doc.widthOfString('Bold');
+    const bold = load(doc, OSWALD, 'Bold');
+
+    expect(bold.id).not.toBe(regular.id);
+    expect(doc.widthOfString('Bold')).toBeGreaterThan(regularWidth);
+    expect(load(doc, OSWALD, 'Regular').id).toBe(regular.id);
+
+    doc.text('Bold').font(OSWALD, 'Bold').text('Bold');
+    const pdf = collectPdf(doc);
+    expect(pdf.match(/\/FontFile2 /g)).toHaveLength(2);
+    expect(missingObjects(pdf)).toHaveLength(0);
+  });
+
+  test('variations made with fontkit are different fonts', () => {
+    const doc = new PDFDocument({ font: null });
+    const font = create(readFileSync(OSWALD));
+    const light = load(doc, font.getVariation({ wght: 200 }));
+    const bold = load(doc, font.getVariation({ wght: 700 }));
+
+    expect(bold.id).not.toBe(light.id);
+    expect(load(doc, font.getVariation({ wght: 700 })).id).toBe(bold.id);
+  });
+
+  test('a family is parsed once for the same binary data', () => {
+    const doc = new PDFDocument({ font: null });
+    const data = readFileSync(OSWALD);
+    const open = vi.spyOn(PDFFontFactory, 'open');
+    const bold = load(doc, data, 'Bold');
+
+    expect(load(doc, data, 'Bold').id).toBe(bold.id);
+    expect(open).toHaveBeenCalledTimes(1);
+    open.mockRestore();
+  });
+
+  test('a loaded family is still found by its name alone', () => {
+    const doc = new PDFDocument({ font: null });
+    const bold = load(doc, OSWALD, 'Bold');
+    load(doc, CAVEAT, 'Bold');
+
+    expect(load(doc, 'Bold').id).toBe(bold.id);
+  });
+
+  test('a registered font can be named like a loaded family', () => {
+    const doc = new PDFDocument({ font: null });
+    doc.registerFont('Body', OSWALD, 'Bold');
+    doc.registerFont('Bold', 'tests/fonts/Roboto-Medium.ttf');
+    load(doc, 'Body');
+    load(doc, CAVEAT, 'Bold');
+
+    expect(load(doc, 'Bold').name).toBe('Roboto-Medium');
+  });
+
+  test('a registered family is embedded once when a table restores it', () => {
+    const doc = new PDFDocument({ font: null });
+    doc.registerFont('Body', OSWALD, 'Regular');
+    doc.registerFont('Strong', OSWALD, 'Bold');
+    doc.font('Body').text('Regular');
+    const bold = load(doc, 'Strong');
+
+    doc.table({ data: [['Bold']] });
+
+    expect(doc._font.id).toBe(bold.id);
+    expect(collectPdf(doc).match(/\/FontFile2 /g)).toHaveLength(2);
+  });
+});
+
 describe('binary font sources', () => {
   const data = () =>
     new Uint8Array(readFileSync('tests/fonts/Roboto-Regular.ttf'));
