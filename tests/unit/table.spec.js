@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import PDFDocument from '../../lib/document';
 import PDFTable from '../../lib/table';
 import { deepMerge } from '../../lib/table/utils';
-import { collectPdf, parseTextStreams } from './helpers';
+import { collectPdf, parseTextStreams, renderPdf } from './helpers';
 
 describe('table', () => {
   test('created', () => {
@@ -101,6 +101,19 @@ describe('table', () => {
       expect(spy.mock.calls.some(([src]) => src === buffer)).toBe(true);
     });
 
+    test.each(['rowStyles', 'columnStyles'])(
+      'a binary font src in %s is passed through untouched - #1743',
+      (styles) => {
+        const document = new PDFDocument({ font: REGULAR });
+        const spy = vi.spyOn(document, 'font');
+        const buffer = fs.readFileSync(REGULAR);
+
+        document.table({ [styles]: [{ font: { src: buffer } }] }).row(['x']);
+
+        expect(spy.mock.calls.some(([src]) => src === buffer)).toBe(true);
+      },
+    );
+
     test('a cell overriding only family still refines the inherited src', () => {
       const document = new PDFDocument({ font: REGULAR });
       // Resolution only - the font is stubbed so that an arbitrary family name
@@ -112,6 +125,53 @@ describe('table', () => {
         .row([{ text: 'x', font: { family: 'Condensed' } }]);
 
       expect(spy).toHaveBeenCalledWith(REGULAR, 'Condensed');
+    });
+  });
+});
+
+describe('gradients and patterns as cell colors', () => {
+  const fills = {
+    gradient: (doc) =>
+      doc.linearGradient(0, 0, 100, 0).stop(0, 'red').stop(1, 'blue'),
+    pattern: (doc) => [doc.pattern([0, 0, 5, 5], 5, 5, '0 0 m 5 5 l S'), 'red'],
+  };
+  const styles = {
+    cell: (style) => ({ data: [[{ text: 'x', ...style }]] }),
+    defaultStyle: (style) => ({ defaultStyle: style, data: [['x']] }),
+    rowStyles: (style) => ({ rowStyles: [style], data: [['x']] }),
+    columnStyles: (style) => ({ columnStyles: [style], data: [['x']] }),
+  };
+
+  describe.each(Object.keys(fills))('%s', (fill) => {
+    test.each(Object.keys(styles))('in %s', (level) => {
+      const doc = new PDFDocument();
+      const color = fills[fill](doc);
+      const spy = vi.spyOn(doc, 'fillColor');
+
+      doc.table(styles[level]({ backgroundColor: color, textColor: color }));
+
+      const drawn = spy.mock.calls.map(([value]) =>
+        Array.isArray(value) ? value[0] : value,
+      );
+      const expected = Array.isArray(color) ? color[0] : color;
+      expect(drawn.filter((value) => value === expected)).toHaveLength(2);
+      expect(Object.keys(doc.page.patterns)).toHaveLength(1);
+    });
+
+    test('in a tagged table', async () => {
+      const doc = new PDFDocument({ tagged: true });
+      const color = fills[fill](doc);
+      const section = doc.struct('Sect');
+      doc.addStructure(section);
+
+      doc.table({
+        structParent: section,
+        data: [[{ text: 'x', backgroundColor: color }]],
+      });
+      section.end();
+
+      const pdf = await renderPdf(doc);
+      expect(pdf.toString('latin1')).toContain('/BackgroundColor null');
     });
   });
 });
@@ -132,6 +192,21 @@ describe('utils', () => {
       const opts = Array.from(arguments);
       const expected = opts.splice(-1, 1)[0];
       expect(deepMerge(...opts)).toEqual(expected);
+    });
+
+    test('merges the instances of a class, and keeps those they hold', () => {
+      class Style {
+        constructor(style) {
+          Object.assign(this, style);
+        }
+      }
+      const font = new Uint8Array(2);
+      const merged = deepMerge(
+        new Style({ a: 1, font }),
+        new Style({ b: { c: 2 } }),
+      );
+      expect(merged).toEqual({ a: 1, font, b: { c: 2 } });
+      expect(merged.font).toBe(font);
     });
   });
 });
