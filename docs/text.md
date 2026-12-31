@@ -152,14 +152,30 @@ If `x` and `y` are not defined they will default to use `this.x` and `this.y`.
 
 ## Lists
 
-The `list` method creates a bulleted list. It accepts as arguments an array of strings,
-and the optional `x`, `y` position. You can create complex multilevel lists by using nested arrays.
-Lists use the following additional options:
+The `list` method creates a bulleted list from an array of strings. To move the whole list,
+pass `x` and `y` after the array. To create a sublist, nest an array inside the list.
 
-* `bulletRadius`
-* `textIndent`
-* `bulletIndent`
+Lists support these additional options:
+
+* `bulletRadius` - the radius of each bullet in points. The default depends on the font and size. For 12-point Helvetica it is 3 points.
+* `textIndent` - the distance in points from the left edge of the bullet or label to the start of the text.
+* `bulletIndent` - the distance in points that each level of nesting shifts the bullet or label and its text to the right. It has no effect on a single-level list.
 * `start` - the number the top level of a `numbered` or `lettered` list starts counting from, e.g. to carry on after an image. A `lettered` list counts `1` as `A`, so `3` starts at `C`. Nested lists still start from the beginning. Defaults to `1`.
+
+For bulleted lists, `textIndent` defaults to 5 times the bullet radius and
+`bulletIndent` to 8 times the radius. Set both explicitly to keep the spacing
+the same when you change the bullet size.
+
+In this example, the bullets for Apples and Pears sit 24 points to the right of the
+bullet for Fruit. At both levels, the text starts 14 points from the bullet's left edge.
+
+    doc.list(['Fruit', ['Apples', 'Pears'], 'Bread'], {
+      bulletRadius: 2,
+      textIndent: 14,
+      bulletIndent: 24
+    });
+
+![4]()
 
 ## Rich Text
 
@@ -181,7 +197,7 @@ option from the first `text` call is retained by the second call.
 
 Here is the output:
 
-![4]()
+![5]()
 
 To cancel a link in rich text set the `link` option to `null`.
 
@@ -202,7 +218,7 @@ To cancel a link in rich text set the `link` option to `null`.
 
 Here is the output:
 
-![5]()
+![6]()
 
 Note that the `center` and `right` alignments are not applied to `continued` text as a whole:
 each segment is aligned on its own, so the segments of a line can overlap.
@@ -273,7 +289,7 @@ Here is an example showing how to set the font in each case.
 
 The output of this example looks like this:
 
-![7](images/fonts.png)
+![8](images/fonts.png)
 
 Another nice feature of the PDFKit font support, is the ability to register a
 font file under a name for use later rather than entering the path to the font
