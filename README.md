@@ -175,7 +175,7 @@ bundle has no `import.meta.url` and says so when PDF/A output is requested.
 
 There are three ways to use PDFKit in the browser:
 
-- Use [Browserify](http://browserify.org/). See demo [source code](https://github.com/foliojs/pdfkit/blob/master/examples/browserify/browser.js) and [build script](https://github.com/foliojs/pdfkit/blob/master/package.json#L62)
+- Use [Vite](https://vite.dev/). See [complete example](https://github.com/foliojs/pdfkit/blob/master/examples/playground).
 - Use [webpack](https://webpack.js.org/). See [complete example](https://github.com/foliojs/pdfkit/blob/master/examples/webpack).
 - Use prebuilt version. Distributed as `pdfkit.standalone.js` file in the [releases](https://github.com/foliojs/pdfkit/releases) or in the package `js` folder.
 
