@@ -3,9 +3,63 @@ import PDFDocument from '../../lib/document';
 import PDFReference from '../../lib/reference';
 import PNGImage from '../../lib/image/png';
 import fs from 'fs';
+import { inflateSync } from 'node:zlib';
+import sharp from 'sharp';
 
 describe('PNGImage', () => {
   let document;
+
+  test.each([
+    'pallete-transparent-white-1bit.png',
+    'pngsuite-palette-transparent-white.png',
+    'issue-414-interlaced.png',
+  ])('embeds the alpha value of each pixel of %s', async (filename) => {
+    const data = fs.readFileSync(`tests/images/${filename}`);
+    const expected = await sharp(data)
+      .ensureAlpha()
+      .extractChannel(3)
+      .raw()
+      .toBuffer();
+    const image = new PNGImage(data, 'I1');
+
+    image.embed(new PDFDocument());
+
+    expect(inflateSync(image.alphaChannel)).toEqual(expected);
+  });
+
+  test.each([
+    ['interlaced-grayscale-8bit.png', [0, 0]],
+    ['interlaced-rgb-8bit.png', [0, 0, 0, 0, 0, 0]],
+  ])(
+    'deinterlaces %s when it has a transparent color',
+    async (filename, transparentColor) => {
+      const data = fs.readFileSync(`tests/images/${filename}`);
+      const channels = transparentColor.length / 2;
+      const expected = await sharp(data).extractChannel(0).raw().toBuffer();
+
+      // add a tRNS chunk after IHDR, which ends at byte 33
+      const chunk = Buffer.from([
+        ...[0, 0, 0, transparentColor.length],
+        ...Buffer.from('tRNS'),
+        ...transparentColor,
+        ...[0, 0, 0, 0], // the CRC is not checked
+      ]);
+      const image = new PNGImage(
+        Buffer.concat([data.subarray(0, 33), chunk, data.subarray(33)]),
+        'I1',
+      );
+      const end = vi.spyOn(PDFReference.prototype, 'end');
+
+      image.embed(new PDFDocument());
+
+      const [imgData] = end.mock.calls[end.mock.contexts.indexOf(image.obj)];
+      end.mockRestore();
+      const firstChannel = inflateSync(imgData).filter(
+        (_, i) => i % channels === 0,
+      );
+      expect(firstChannel).toEqual(expected);
+    },
+  );
 
   const createImage = (fileName) => {
     const img = new PNGImage(fs.readFileSync(fileName), 'I1');
@@ -88,7 +142,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
+      Mask: [65535, 65535, 65535, 65535, 65535, 65535],
       DecodeParms: expect.any(PDFReference),
     });
 
@@ -331,7 +385,7 @@ describe('PNGImage', () => {
     });
   });
 
-  test('Grayscale black transparent', () => {
+  test('Grayscale transparent sample 15 (4-bit)', () => {
     // ImageWidth = 32
     // ImageHeight = 32
     // BitDepth = 4
@@ -355,7 +409,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [0, 0],
+      Mask: [15, 15],
       DecodeParms: expect.any(PDFReference),
     });
 
@@ -391,7 +445,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [255, 255],
+      Mask: [65535, 65535],
       DecodeParms: expect.any(PDFReference),
     });
 

@@ -208,7 +208,35 @@ describe('PDFOutline', () => {
       // Open, Open child 1, Open child 2, Closed
       expect(parent.outlineData.Count).toBe(4);
       expect(open.outlineData.Count).toBe(2);
-      expect(closed.outlineData.Count).toBeUndefined();
+      // closed: minus the descendants that would be visible if it were opened
+      expect(closed.outlineData.Count).toBe(-1);
+      // the outline dictionary: Parent and its 4 visible descendants
+      expect(doc.outline.outlineData.Count).toBe(5);
+    });
+
+    test('writes no Count to the outline dictionary when no item is open', () => {
+      const doc = new PDFDocument();
+
+      const closed = doc.outline.addItem('Closed');
+      closed.addItem('Hidden child');
+      doc.outline.addItem('Leaf');
+      doc.end();
+
+      expect(closed.outlineData.Count).toBe(-1);
+      expect(doc.outline.outlineData.Count).toBeUndefined();
+    });
+
+    test('writes no Count to the outline dictionary when the open item is hidden', () => {
+      const doc = new PDFDocument();
+
+      const closed = doc.outline.addItem('Closed');
+      const open = closed.addItem('Open', { expanded: true });
+      open.addItem('Hidden child');
+      doc.end();
+
+      expect(closed.outlineData.Count).toBe(-2);
+      expect(open.outlineData.Count).toBe(1);
+      expect(doc.outline.outlineData.Count).toBeUndefined();
     });
   });
 });

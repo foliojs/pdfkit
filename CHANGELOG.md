@@ -2,8 +2,27 @@
 
 ### Unreleased
 
-- Add a `textColor` option to `textAnnotation()` to set the text's default appearance independently of the `color` background. Fixes #1127
 - Fix highlights, underlines and strikeouts on rotated or skewed text. The annotation `/QuadPoints` now follow the transformed text edges.
+
+### [v0.22.0] - 2027-01-01
+
+- [BREAKING CHANGE] Standalone browser build is now an ES module (`.mjs`) instead of UMD
+- Export the standalone browser build from 'pdfkit/standalone'
+- Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
+- Fix empty streams dropping `stream`/`endstream` and producing invalid PDF objects. An uncompressed 0-byte stream (such as an empty file attached with `compress: false`, including with RC4 encryption or `objectStreams: true`) wrote `/Length 0` with no `stream`/`endstream`, so viewers like pdf.js rejected the attachment, and `PDFReference.end('')` (such as an empty tiling pattern stream) skipped writing a stream altogether
+- Fix wrapping, alignment and justification of text with `horizontalScaling`
+- Fix `lineGap: 0` in the text options being ignored after `doc.lineGap()`. `text()` and `heightOfString()` used the document line gap instead, while `boundsOfString()` already returned the height without it
+- Fix `boundsOfString()` adding a page and returning a negative height for text that runs past the bottom of the page. Fixes #1625
+- Fix files attached with one shared options object all getting the name of the first one. `doc.file()` wrote the default `name` into the caller's object, so after `doc.file('a.txt', options)`, `doc.file('b.txt', options)` was embedded as `a.txt` and replaced it in the list of attachments
+- Fix missing outline `/Count` entries
+- Fix transparency masks for indexed PNGs with packed palette indices (#1638).
+- Fix `destination` on wrapped or continued text pointing to the last fragment, sometimes on a different page. Links now go to the start of the text, including in lists and table cells
+- Optimize `doc.table()` with fonts registered from a file
+- Fix text that follows a text in columns being drawn over the columns. It now starts below the tallest column, or on the next page when the columns reach the bottom of the page. Fixes #266
+- Fix `widthOfString('')` returning the negative of the character spacing. Empty text now measures zero with either positive or negative spacing.
+- Honor `lineBreak: false` when a `width` is set. An `ellipsis` can now truncate a single line without a `height` (#1439)
+- Fix gradients whose stops are added out of position order writing a `/Bounds` array that does not increase. Stops are now sorted by position
+- Add a `textColor` option to `textAnnotation()` to set the text's default appearance independently of the `color` background. Fixes #1127
 - Prevent PDF syntax injection through the PostScript name of an untrusted font. PDFKit now escapes the name when writing `/BaseFont` and `/FontName` for both subset and fully embedded fonts
 - Fix text in an embedded font whose units per em are not 1000, such as Roboto or DejaVu Sans, running past its measured width after a character the font lacks. The `.notdef` glyph such a character is drawn with had its width in `/W` written in font units instead of thousandths of an em, so in Roboto it took 908 instead of 443.36, and at 24 points the text after it moved 11 points to the right, past the margin of right-aligned text. ISO 32000-1, 9.7.4.3 requires the widths of a CIDFont to be consistent with its font program. It is now scaled like every other width
 - Fix justified text with a negative `wordSpacing` running past the width. A line the negative spacing made room for now has its gaps shrunk to fit. Fixes #1458
@@ -41,6 +60,7 @@
 - Write numeric form values and defaults as PDF text strings so viewers can display and reset them
 - Add an `onPageAdded` document option, a function called with the document each time a page is added, including the automatic first page that a `pageAdded` listener attached after construction would miss. Fixes #1529
 - Fix smooth curves (`S`, `T`) in SVG paths reflecting the control point of an arc or of a curve of the other kind. As the SVG spec says, they now start from the current point there. An arc with a zero radius is now drawn as a straight line instead of nothing
+- Fix interlaced grayscale and RGB PNGs with a transparent color being drawn scrambled
 
 ### [v0.21.0] - 2026-11-19
 

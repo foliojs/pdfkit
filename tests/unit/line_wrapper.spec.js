@@ -227,11 +227,12 @@ describe('LineWrapper', () => {
   });
 
   test('emits columnBreak then pageBreak on overflow', () => {
+    // the columns start at the top of the page
+    const wrapper = new LineWrapper(document, { width: 300, columns: 2 });
+
     // Set near bottom so first line triggers a section change immediately
     const lh = document.currentLineHeight(true);
     document.y = document.page.maxY() - lh + 0.5;
-
-    const wrapper = new LineWrapper(document, { width: 300, columns: 2 });
 
     let columnBreaks = 0;
     let pageBreaks = 0;
@@ -246,6 +247,22 @@ describe('LineWrapper', () => {
     document.y = document.page.maxY() - lh + 0.5;
     wrapper.wrap('B', {});
     expect(pageBreaks).toBeGreaterThanOrEqual(1);
+  });
+
+  test('leaves the text below the tallest column, whichever it is', () => {
+    const lh = document.currentLineHeight(true);
+    const options = { width: 300, columns: 3, height: 4 * lh };
+    const wrapper = new LineWrapper(document, options);
+    // the lines get taller from the fifth on, as with a larger font, so the
+    // second column is left with less in it than the first
+    let lines = 0;
+    wrapper.on('line', () => {
+      document.y += ++lines > 4 ? 1.6 * lh : lh;
+    });
+
+    wrapper.wrap('1\n2\n3\n4\n5\n6\n7', options);
+
+    expect(document.y).toBeCloseTo(4 * lh);
   });
 
   test('indentAllLines indents every paragraph by the same amount', () => {

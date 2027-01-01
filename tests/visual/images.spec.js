@@ -1,6 +1,17 @@
 import { runDocTest } from './helpers';
 
 describe('images', function () {
+  test('indexed PNG transparency', function () {
+    return runDocTest({ size: [330, 180], margin: 0 }, function (doc) {
+      doc.rect(0, 0, 330, 180).fill('#8bb8da');
+      doc.image('tests/images/pallete-transparent-white-1bit.png', 20, 20, {
+        width: 290,
+        height: 80,
+      });
+      doc.image('tests/images/pngsuite-palette-transparent-white.png', 20, 120);
+    });
+  });
+
   test('orientation', function () {
     return runDocTest(function (doc) {
       doc.font('tests/fonts/Roboto-Regular.ttf');

@@ -1,6 +1,7 @@
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
-import { collectPdf, logData } from './helpers';
+import { collectPdf, logData, renderPdf } from './helpers';
 import { createHash } from 'crypto';
 
 // manual mock for PDFSecurity to ensure stored id will be the same across different systems
@@ -348,6 +349,32 @@ describe('file', () => {
     );
   });
 
+  test('with the same options object for several files without a name', () => {
+    const docData = logData(document);
+    const options = { type: 'text/plain', creationDate: date };
+
+    document.file('data:text/plain;base64,b25l', options);
+    document.file('data:text/plain;base64,dHdv', options);
+    document.end();
+
+    expect(options).toEqual({ type: 'text/plain', creationDate: date });
+    expect(docData).toContainChunk([
+      `2 0 obj`,
+      `<<
+/Dests <<
+  /Names [
+]
+>>
+/EmbeddedFiles <<
+  /Names [
+    (data:text/plain;base64,b25l) 9 0 R
+    (data:text/plain;base64,dHdv) 11 0 R
+]
+>>
+>>`,
+    ]);
+  });
+
   test('registers a filespec created with the hidden option', () => {
     const docData = logData(document);
 
@@ -374,5 +401,35 @@ describe('file', () => {
 >>
 >>`,
     ]);
+  });
+
+  test.each([
+    { label: 'uncompressed', options: { compress: false } },
+    {
+      label: 'uncompressed with object streams',
+      options: { compress: false, pdfVersion: '1.5', objectStreams: true },
+    },
+    {
+      label: 'uncompressed with RC4 encryption',
+      options: { compress: false, pdfVersion: '1.4', userPassword: 'secret' },
+    },
+  ])('attach an empty file ($label) as a valid stream', async ({ options }) => {
+    const doc = new PDFDocument({
+      info: { CreationDate: date },
+      ...options,
+    });
+    doc.file(new Uint8Array(0), { name: 'empty.txt' });
+    const data = await renderPdf(doc);
+
+    const pdf = await getDocument({
+      data: new Uint8Array(data),
+      password: options.userPassword,
+    }).promise;
+    try {
+      const attachments = await pdf.getAttachments();
+      expect(attachments['empty.txt'].content).toEqual(new Uint8Array(0));
+    } finally {
+      await pdf.destroy();
+    }
   });
 });

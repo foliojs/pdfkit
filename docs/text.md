@@ -38,6 +38,9 @@ you to set a different width the text should be wrapped to.
 If you set the `height` option, the text will be clipped to the number of
 lines that can fit in that height.
 
+To fit text on one line, set `lineBreak: false`, a `width`, and `ellipsis: true`.
+No `height` is needed. Without an ellipsis, the text can extend past the width.
+
 When line wrapping is enabled, you can choose a text justification. There are
 four options: `left` (the default), `center`, `right`, and `justify`. They
 work just as they do in your favorite word processor, but here is an example

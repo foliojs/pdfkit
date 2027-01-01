@@ -16,6 +16,10 @@ Examples of creating anchor:
     // Insert anchor for this text
     doc.text('End of paragraph', { destination: 'ENDP' });
 
+The `destination` option points to the first non-empty line of text, even if the
+text continues onto another page. For a list it points to the text of the
+first item, after the bullet or number.
+
 Each destination type takes a fixed, positional parameter list:
 
 | type | parameters |
