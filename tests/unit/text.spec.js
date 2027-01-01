@@ -612,6 +612,94 @@ Q
       expect(lines.filter(Boolean)).toEqual(['a ', 'design-system']);
     });
 
+    describe('language', () => {
+      // Montserrat has Serbian forms of these letters, some of another width
+      const word = 'где';
+      const options = { language: 'SRB' };
+      const glyphsOf = (options) =>
+        document._font
+          .layout(word, options?.features, false, options?.language)
+          .glyphs.map((glyph) => glyph.id);
+
+      // glyph ids of the font behind the ones written to the content stream
+      const drawnGlyphs = (draw) => {
+        const content = vi.spyOn(document, 'addContent');
+        draw();
+        const glyphs = content.mock.calls
+          .map(([operator]) => operator)
+          .filter((operator) => operator.endsWith(' TJ'))
+          .flatMap((line) => [...line.matchAll(/<([0-9a-f]+)>/g)])
+          .flatMap(([, hex]) => hex.match(/.{4}/g))
+          .map((gid) => document._font.subset.glyphs[parseInt(gid, 16)]);
+        content.mockRestore();
+        return glyphs;
+      };
+
+      beforeEach(() => {
+        document.font('tests/fonts/Montserrat-Bold.otf', 20);
+      });
+
+      test('draws the glyphs the font has for the language', () => {
+        const serbian = drawnGlyphs(() => document.text(word, options));
+
+        expect(serbian).toEqual(glyphsOf(options));
+        expect(serbian).not.toEqual(glyphsOf());
+      });
+
+      test('does not affect the same text without the language', () => {
+        document.text(word, options);
+
+        expect(drawnGlyphs(() => document.text(word))).toEqual(glyphsOf());
+      });
+
+      test('measures the glyphs of the language', () => {
+        const width = document.widthOfString(word, options);
+
+        expect(width).not.toBeCloseTo(document.widthOfString(word), 2);
+        expect(document.boundsOfString(word, options).width).toBeCloseTo(width);
+      });
+
+      test('aligns the text by its width in the language', () => {
+        const content = vi.spyOn(document, 'addContent');
+        const width = document.widthOfString(word, options);
+
+        document.text(word, 100, 100, {
+          ...options,
+          width: 200,
+          align: 'right',
+        });
+
+        const [, x] = content.mock.calls
+          .map(([operator]) => operator.match(/^1 0 0 1 (\S+) \S+ Tm$/))
+          .find(Boolean);
+        expect(Number(x)).toBeCloseTo(300 - width, 3);
+      });
+
+      test('applies together with features', () => {
+        const features = ['smcp'];
+
+        expect(
+          drawnGlyphs(() => document.text(word, { ...options, features })),
+        ).toEqual(glyphsOf({ ...options, features }));
+      });
+
+      test('applies to text with word spacing', () => {
+        expect(
+          drawnGlyphs(() =>
+            document.text(word, { ...options, wordSpacing: 2 }),
+          ),
+        ).toEqual(expect.arrayContaining(glyphsOf(options)));
+      });
+
+      test('is ignored by the standard fonts', () => {
+        document.font('Helvetica');
+
+        expect(document.widthOfString('Jane', options)).toBe(
+          document.widthOfString('Jane'),
+        );
+      });
+    });
+
     test('a wrapped Arabic line starts with its first visible glyph - #1422', () => {
       document.font('tests/fonts/NotoKufiArabic-Subset.ttf', 12);
       const features = ['rtla'];

@@ -117,6 +117,7 @@ below.
 * `baseline` - the vertical alignment of the text with respect to its insertion point (values as [canvas textBaseline](https://www.w3schools.com/tags/canvas_textbaseline.asp))
 * `continued` - whether the text segment will be followed immediately by another segment. Useful for changing styling in the middle of a paragraph.
 * `features` - an array of [OpenType feature tags](https://www.microsoft.com/typography/otspec/featuretags.htm) to apply. Can also be provided as an object with features as keys and boolean values. If not provided, a set of defaults is used. To deactivate default font features, you have to explicitly set them to false (`{ liga: false }`). When providing an empty array the default font features will still be used.
+* `language` - the [OpenType language system tag](https://learn.microsoft.com/en-us/typography/opentype/spec/languagetags) of the text, such as `'SRB'` for Serbian or `'MKD'` for Macedonian. Fonts can have different glyphs of the same letters for some languages. Has no effect on the standard fonts.
 
 Additionally, the fill and stroke color and opacity methods described in the
 [vector graphics section](vector.html) are applied to text content as well.
