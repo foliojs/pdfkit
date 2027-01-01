@@ -82,6 +82,7 @@
       },
       "default": "./js/pdfkit.browser.mjs"
     },
+    "./standalone": "./js/pdfkit.standalone.mjs",
     "./output": {
       "require": "./js/output.cjs",
       "default": "./js/output.mjs"
