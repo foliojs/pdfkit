@@ -145,6 +145,17 @@ describe('file', () => {
     expect(dataStr).not.toContain('/Subtype /text#232Fplain'); // double escaped
   });
 
+  test('base64 data URI with line breaks is decoded', () => {
+    const docData = logData(document);
+    document.file('data:text/plain;base64,ZXhhbXBs\r\nZSB0ZXh0\n', {
+      name: 'file.txt',
+    });
+    document.end();
+
+    const md5 = createHash('md5').update('example text').digest('hex');
+    expect(docData.join('\n')).toContain(`/CheckSum <${md5}>`);
+  });
+
   test('with hidden option', () => {
     const docData = logData(document);
 
