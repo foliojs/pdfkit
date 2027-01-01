@@ -24,6 +24,46 @@ describe('Image', function () {
     expect(document.y).toBe(originalY + imageHeight);
   });
 
+  describe('null position', () => {
+    const src = './tests/images/bee.png';
+    let transform;
+
+    beforeEach(() => {
+      document.x = 30;
+      document.y = 40;
+      transform = vi.spyOn(document, 'transform');
+    });
+
+    // the image is drawn upwards from its bottom edge
+    const placedAt = (x, y, width, height) =>
+      expect(transform).toHaveBeenCalledWith(
+        width,
+        0,
+        0,
+        -height,
+        x,
+        y + height,
+      );
+
+    test('x is the current one when only y is given', () => {
+      document.image(src, null, 100);
+      placedAt(30, 100, 409, 400);
+      expect(document.y).toBe(40);
+    });
+
+    test('the options after a null x and y are used', () => {
+      document.image(src, null, null, { width: 409 / 2 });
+      placedAt(30, 40, 409 / 2, 200);
+      expect(document.y).toBe(240);
+    });
+
+    test('a null y keeps the image in the text flow', () => {
+      document.image(src, 50, null);
+      placedAt(50, 40, 409, 400);
+      expect(document.y).toBe(440);
+    });
+  });
+
   test('parse JPEG with null byte padding in EXIF (issue #1175)', () => {
     const data = fs.readFileSync('./tests/images/issue-1175.jpeg');
     const jpeg = new JPEG(data, 'test');
