@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import PDFDocument from '../../lib/document';
 import PDFTable from '../../lib/table';
 import { deepMerge } from '../../lib/table/utils';
-import { collectPdf, parseTextStreams } from './helpers';
+import { collectPdf, logData, parseTextStreams } from './helpers';
 
 describe('table', () => {
   test('created', () => {
@@ -234,5 +234,91 @@ describe('headerRows - #1657', () => {
       markContent.mock.calls.filter(([type]) => type === 'Artifact').length,
     ).toBeGreaterThan(0);
     doc.end();
+  });
+});
+
+describe('structure of cells that span rows', () => {
+  // the structure elements of a structured table by their ID, with their
+  // children and headers as IDs
+  const structureOf = (data) => {
+    const doc = new PDFDocument({
+      tagged: true,
+      pdfVersion: '1.7',
+      compress: false,
+    });
+    const docData = logData(doc);
+    doc.table({ structParent: doc, data });
+    doc.end();
+
+    const objects = docData
+      .join('\n')
+      .matchAll(/^(\d+) 0 obj\n([^]*?)\nendobj$/gm);
+    const byRef = Object.fromEntries(
+      Array.from(objects, ([, id, body]) => [`${id} 0 R`, body]),
+    );
+    const idOf = (body) => body.match(/^\/ID \((.*)\)$/m)?.[1];
+
+    return Object.fromEntries(
+      Object.values(byRef)
+        .filter((body) => /^\/S \/(TR|TH|TD)$/m.test(body))
+        .map((body) => {
+          const kids = body.match(/^\/K \[(.*)\]$/m)[1];
+          const attributes = byRef[body.match(/^\/A (\d+ 0 R)$/m)?.[1]] ?? '';
+          const headers = attributes.match(/^\/Headers \[(.*)\]$/m)?.[1] ?? '';
+          return [
+            idOf(body),
+            {
+              cells: (kids.match(/\d+ 0 R/g) ?? []).map((k) => idOf(byRef[k])),
+              headers: Array.from(headers.matchAll(/\((.*?)\)/g), (m) => m[1]),
+            },
+          ];
+        }),
+    );
+  };
+
+  test('puts the cell in the row it starts on', () => {
+    const elements = structureOf([
+      ['a', { rowSpan: 3, text: 'b' }, 'c'],
+      [{ rowSpan: 2, text: 'd' }, 'e'],
+      ['f'],
+      ['g', 'h', 'i'],
+    ]);
+
+    expect(elements['table-0-0'].cells).toEqual([
+      'table-0-0-0',
+      'table-0-0-1',
+      'table-0-0-2',
+    ]);
+    expect(elements['table-0-1'].cells).toEqual(['table-0-1-0', 'table-0-1-2']);
+    expect(elements['table-0-2'].cells).toEqual(['table-0-2-2']);
+    expect(elements['table-0-3'].cells).toEqual([
+      'table-0-3-0',
+      'table-0-3-1',
+      'table-0-3-2',
+    ]);
+  });
+
+  test('keeps a row without cells of its own', () => {
+    const elements = structureOf([
+      [
+        { rowSpan: 2, text: 'a' },
+        { rowSpan: 2, text: 'b' },
+      ],
+    ]);
+
+    expect(elements['table-0-0'].cells).toEqual(['table-0-0-0', 'table-0-0-1']);
+    expect(elements['table-0-1'].cells).toEqual([]);
+  });
+
+  test('a row header heads every row it spans', () => {
+    const elements = structureOf([
+      [{ type: 'TH', scope: 'Row', rowSpan: 3, text: 'a' }, 'b'],
+      ['c'],
+      ['d'],
+    ]);
+
+    for (const id of ['table-0-0-1', 'table-0-1-1', 'table-0-2-1']) {
+      expect(elements[id].headers).toEqual(['table-0-0-0']);
+    }
   });
 });
