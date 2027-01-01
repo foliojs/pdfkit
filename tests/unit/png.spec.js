@@ -13,6 +13,10 @@ describe('PNGImage', () => {
     'pallete-transparent-white-1bit.png',
     'pngsuite-palette-transparent-white.png',
     'issue-414-interlaced.png',
+    'bee.png',
+    'fish.png',
+    'straight.png',
+    'interlaced-rgb-alpha-8bit.png',
   ])('embeds the alpha value of each pixel of %s', async (filename) => {
     const data = fs.readFileSync(`tests/images/${filename}`);
     const expected = await sharp(data)
@@ -20,11 +24,30 @@ describe('PNGImage', () => {
       .extractChannel(3)
       .raw()
       .toBuffer();
-    const image = new PNGImage(data, 'I1');
+    const image = document.openImage(`tests/images/${filename}`);
+    const end = vi.spyOn(PDFReference.prototype, 'end');
+    try {
+      image.embed(document);
+      const mask = image.obj.data.SMask;
+      const [alpha] = end.mock.calls[end.mock.contexts.indexOf(mask)];
+      expect(inflateSync(alpha)).toEqual(expected);
+      expect(image.alphaChannel).toBeNull();
+    } finally {
+      end.mockRestore();
+    }
+  });
 
-    image.embed(new PDFDocument());
-
-    expect(inflateSync(image.alphaChannel)).toEqual(expected);
+  test('keeps the color indices of interlaced PNGs with transparency', () => {
+    const image = document.openImage('tests/images/issue-414-interlaced.png');
+    const expected = Buffer.from(image.image.decodePixelsSync());
+    const end = vi.spyOn(PDFReference.prototype, 'end');
+    try {
+      image.embed(document);
+      const [colors] = end.mock.calls[end.mock.contexts.indexOf(image.obj)];
+      expect(inflateSync(colors)).toEqual(expected);
+    } finally {
+      end.mockRestore();
+    }
   });
 
   test.each([
