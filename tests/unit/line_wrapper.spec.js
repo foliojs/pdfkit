@@ -309,6 +309,74 @@ describe('LineWrapper', () => {
     });
   });
 
+  describe('indentAllLines in columns', () => {
+    // three columns of 100, which start at 0, 120 and 240
+    const options = {
+      width: 340,
+      columns: 3,
+      columnGap: 20,
+      indent: 30,
+      indentAllLines: true,
+    };
+
+    const wrapLines = (texts, options) => {
+      const wrapper = new LineWrapper(document, options);
+      const geometry = [];
+      wrapper.on('line', () => {
+        geometry.push({ x: document.x, lineWidth: wrapper.lineWidth });
+        document.y += document.currentLineHeight(true);
+      });
+      texts.forEach((text, i) => {
+        wrapper.wrap(text, { ...options, continued: i < texts.length - 1 });
+      });
+      return geometry;
+    };
+
+    test('indents the lines of every column', () => {
+      const height = 2 * document.currentLineHeight(true);
+      expect(wrapLines(['1\n2\n3\n4\n5\n6'], { ...options, height })).toEqual([
+        { x: 30, lineWidth: 70 },
+        { x: 30, lineWidth: 70 },
+        { x: 150, lineWidth: 70 },
+        { x: 150, lineWidth: 70 },
+        { x: 270, lineWidth: 70 },
+        { x: 270, lineWidth: 70 },
+      ]);
+    });
+
+    test('indents the columns of the next page', () => {
+      document.y = document.page.maxY() - document.currentLineHeight(true) - 1;
+      const lines = wrapLines(['1\n2\n3\n' + 'a\n'.repeat(150)], options);
+      expect(new Set(lines.map(({ x }) => x))).toEqual(new Set([30, 150, 270]));
+      expect(new Set(lines.map((line) => line.lineWidth))).toEqual(
+        new Set([70]),
+      );
+    });
+
+    test('indents once when the first line starts in the next column', () => {
+      document.y = document.page.maxY() - 2;
+      const lines = wrapLines(['1'], options);
+      expect(lines).toEqual([{ x: 30, lineWidth: 70 }]);
+    });
+
+    test('indents the next columns of continued text', () => {
+      const height = 2 * document.currentLineHeight(true) + 1;
+      const lines = wrapLines(['1\n2', ' word'.repeat(20)], {
+        ...options,
+        height,
+      });
+      // the third line carries on after the 2
+      expect(lines[2].x).toBeGreaterThan(30);
+      expect(lines[2].x).toBeLessThan(100);
+      expect(lines.slice(3)).toEqual([
+        { x: 150, lineWidth: 70 },
+        { x: 150, lineWidth: 70 },
+        { x: 270, lineWidth: 70 },
+        { x: 270, lineWidth: 70 },
+      ]);
+    });
+  });
+
   test('indentAllLines does not double the indent when a page break comes first', () => {
     const options = { width: 300, indent: 50, indentAllLines: true };
     // start near the bottom so the orphan check starts a new page before the
