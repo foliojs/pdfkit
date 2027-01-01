@@ -280,7 +280,7 @@ describe('PDFDocument', () => {
         `<<
 /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
 /Pattern <<
-/Sh1 11 0 R
+/Sh1 10 0 R
 >>
 /ColorSpace <<
 >>

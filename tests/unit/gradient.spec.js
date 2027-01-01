@@ -188,12 +188,12 @@ describe('Gradient', function () {
 >>`,
     ]);
     expect(docData).toContainChunk([
-      '10 0 obj',
+      '9 0 obj',
       `<<
 /ShadingType 2
 /ColorSpace /DeviceRGB
 /Coords [0 0 300 0]
-/Function 9 0 R
+/Function 8 0 R
 /Extend [true true]
 >>`,
     ]);
@@ -258,11 +258,11 @@ describe('Gradient', function () {
     expect(docData).toContainChunk([
       '9 0 obj',
       `<<
-/FunctionType 3
-/Domain [0 1]
-/Functions [8 0 R]
-/Bounds []
-/Encode [0 1]
+/ShadingType 2
+/ColorSpace /DeviceRGB
+/Coords [0 0 300 0]
+/Function 8 0 R
+/Extend [true true]
 >>`,
     ]);
   });
@@ -307,11 +307,11 @@ describe('Gradient', function () {
 
     // the resources of the second page
     expect(docData).toContainChunk([
-      '13 0 obj',
+      '12 0 obj',
       `<<
 /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
 /Pattern <<
-/Sh1 11 0 R
+/Sh1 10 0 R
 >>
 /ColorSpace <<
 >>
@@ -329,11 +329,11 @@ describe('Gradient', function () {
     document.end();
 
     expect(docData).toContainChunk([
-      '13 0 obj',
+      '12 0 obj',
       `<<
 /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
 /Pattern <<
-/Sh1 11 0 R
+/Sh1 10 0 R
 >>
 /ColorSpace <<
 >>
@@ -351,11 +351,11 @@ describe('Gradient', function () {
     document.end();
 
     expect(docData).toContainChunk([
-      '20 0 obj',
+      '18 0 obj',
       `<<
 /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
 /Pattern <<
-/Sh1 18 0 R
+/Sh1 16 0 R
 >>
 /ColorSpace <<
 >>
@@ -374,16 +374,16 @@ describe('Gradient', function () {
 
     // the opacity pattern covers the second page
     expect(docData).toContainChunk([
-      '32 0 obj',
+      '28 0 obj',
       /\/BBox \[0 0 700 792\]\n\/XStep 700\n\/YStep 792\n/,
     ]);
     expect(docData).toContainChunk([
-      '20 0 obj',
+      '18 0 obj',
       `<<
 /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
 /Pattern <<
-/Sh4 29 0 R
-/Sh3 32 0 R
+/Sh4 25 0 R
+/Sh3 28 0 R
 >>
 /ColorSpace <<
 >>
@@ -403,7 +403,7 @@ describe('Gradient', function () {
     document.end();
 
     expect(docData).toContainChunk([
-      '32 0 obj',
+      '28 0 obj',
       /\/BBox \[0 0 612 892\]\n\/XStep 612\n\/YStep 892\n/,
     ]);
   });
@@ -419,11 +419,11 @@ describe('Gradient', function () {
 
     // the second page uses the same pattern
     expect(docData).toContainChunk([
-      '13 0 obj',
+      '12 0 obj',
       `<<
 /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
 /Pattern <<
-/Sh1 11 0 R
+/Sh1 10 0 R
 >>
 /ColorSpace <<
 >>
