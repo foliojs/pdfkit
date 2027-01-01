@@ -66,6 +66,11 @@ describe('color', function () {
     [undefined, null],
     [null, null],
     ['not-a-color', null],
+    ['#GGG', null],
+    ['#12', null],
+    ['#12345', null],
+    ['#FF000080', null],
+    ['#FF00', null],
   ])('normalize %j with spot colors disabled', (color, expected) => {
     const doc = new PDFDocument();
 

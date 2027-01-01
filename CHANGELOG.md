@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix invalid hex colors such as `'#GGG'` or a CSS alpha hex color such as `'#FF000080'` being written to the content stream as `NaN` or out-of-range color components. Only `#RGB` and `#RRGGBB` are supported, and anything else is now rejected like an unknown color name
+
 ### [v0.22.0] - 2027-01-01
 
 - [BREAKING CHANGE] Standalone browser build is now an ES module (`.mjs`) instead of UMD
