@@ -3,6 +3,11 @@
 ### Unreleased
 
 - Fix the first structure content of a page being marked inside an artifact that is still open, instead of ending it. With a page header marked by `doc.markContent('Artifact')` and not ended, the first paragraph of every page was nested in that artifact. PDF/UA-1 does not allow that (veraPDF 7.1-2), and pdf.js set `aria-hidden` on the paragraph
+
+### [v0.22.0] - 2027-01-01
+
+- [BREAKING CHANGE] Standalone browser build is now an ES module (`.mjs`) instead of UMD
+- Export the standalone browser build from 'pdfkit/standalone'
 - Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
 - Fix empty streams dropping `stream`/`endstream` and producing invalid PDF objects. An uncompressed 0-byte stream (such as an empty file attached with `compress: false`, including with RC4 encryption or `objectStreams: true`) wrote `/Length 0` with no `stream`/`endstream`, so viewers like pdf.js rejected the attachment, and `PDFReference.end('')` (such as an empty tiling pattern stream) skipped writing a stream altogether
 - Fix wrapping, alignment and justification of text with `horizontalScaling`
