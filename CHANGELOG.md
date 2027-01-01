@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Document bullet size and indentation in the guide with a nested list example ([#983](https://github.com/foliojs/pdfkit/issues/983)).
+
 ### [v0.22.0] - 2027-01-01
 
 - [BREAKING CHANGE] Standalone browser build is now an ES module (`.mjs`) instead of UMD
