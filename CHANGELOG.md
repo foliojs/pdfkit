@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Omit the redundant stitching function for gradients with two stops
+
 ### [v0.22.0] - 2027-01-01
 
 - [BREAKING CHANGE] Standalone browser build is now an ES module (`.mjs`) instead of UMD
