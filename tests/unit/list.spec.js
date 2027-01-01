@@ -42,6 +42,56 @@ describe('List', () => {
       expect(docData).toContainText({ text: 'item 3' });
     });
 
+    test.each(['bullet', 'numbered', 'lettered'])(
+      'items of a continued %s list are drawn below each other',
+      (listType) => {
+        const draw = (continued) => {
+          const fragment = vi.spyOn(document, '_fragment');
+          document.list(['One', ['Two\nlines'], 'Three'], 72, 100, {
+            listType,
+            continued,
+          });
+          const calls = fragment.mock.calls.map(([text, x, y]) => [text, x, y]);
+          fragment.mockRestore();
+          return calls;
+        };
+
+        expect(draw(true)).toEqual(draw(false));
+      },
+    );
+
+    test('continued lists flow with text in columns', () => {
+      const fragment = vi.spyOn(document, '_fragment');
+      document
+        .text('Header 1', 72, 100, {
+          width: 400,
+          height: 50,
+          columns: 2,
+          continued: true,
+        })
+        .moveDown()
+        .list(['One', 'Two'], { continued: true })
+        .moveDown()
+        .text('Header 2', { continued: true })
+        .moveDown()
+        .list(['Three', 'Four']);
+
+      const lineHeight = document.currentLineHeight(true);
+      const position = ([text, x, y]) => [
+        text,
+        x < 281 ? 1 : 2,
+        Math.round((y - 100) / lineHeight),
+      ];
+      expect(fragment.mock.calls.map(position)).toEqual([
+        ['Header 1', 1, 0],
+        ['One', 1, 1],
+        ['Two', 1, 2],
+        ['Header 2', 2, 0],
+        ['Three', 2, 1],
+        ['Four', 2, 2],
+      ]);
+    });
+
     test('position after automatic new page - #1596', () => {
       const docData = logData(document);
 
