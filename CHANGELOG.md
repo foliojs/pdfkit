@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+### [v0.22.0] - 2027-01-01
+
 - [BREAKING CHANGE] Standalone browser build is now an ES module (`.mjs`) instead of UMD
 - Export the standalone browser build from 'pdfkit/standalone'
 - Fix arrays in form fields being written as PDF names instead of text strings. This affected several selected values in `value` and `defaultValue` and `[export, display]` pairs in `select`; a value with a space such as `'New York'` corrupted the array
