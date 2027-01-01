@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix image links in tagged documents. The annotation of `image({ link })` or `image({ goTo })` inside a `Link` structure element is now connected to that element, as the one of `text({ link })` already is. veraPDF failed such a `link` under PDF/UA-1, rules 7.18.1-2, 7.18.5-1 and 7.18.5-2
 
 ### [v0.22.0] - 2027-01-01
 
