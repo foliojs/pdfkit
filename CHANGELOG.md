@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix `boundsOfString()` ignoring `align: 'right'` and `align: 'center'`. The returned `x` is now where the text starts. Code that already adds the offset of the alignment to it has to stop doing that
 
 ### [v0.22.0] - 2027-01-01
 
