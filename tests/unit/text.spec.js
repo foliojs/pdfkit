@@ -19,6 +19,23 @@ describe('Text', () => {
     },
   );
 
+  test.each(['Helvetica', 'tests/fonts/Roboto-Regular.ttf'])(
+    'text with line breaks is as wide as its widest line in %s',
+    (font) => {
+      document.font(font);
+      const options = { characterSpacing: 2, horizontalScaling: 80 };
+      const width = document.widthOfString('the widest line', options);
+
+      for (const text of [
+        'short\nthe widest line',
+        'the widest line\nshort',
+        '\nthe widest line\n\n',
+      ]) {
+        expect(document.widthOfString(text, options)).toBe(width);
+      }
+    },
+  );
+
   describe('text', () => {
     test.each([
       ['Jane Walker', 59.807, {}, ['Jane Walker']],

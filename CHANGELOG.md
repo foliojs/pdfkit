@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix `widthOfString()` adding up the widths of all lines of a text with line breaks. It now returns the width of the widest line (#1093)
 
 ### [v0.22.0] - 2027-01-01
 
