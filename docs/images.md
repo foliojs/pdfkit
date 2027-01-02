@@ -15,6 +15,7 @@ be scaled according to the following options.
 - `fit` array provided - image is scaled proportionally to fit within the passed width and height
 - `cover` array provided - image is scaled proportionally to completely cover the rectangle defined by the passed width and height
 - `scaleDown` array provided - same as `fit`, except that an image already smaller than the passed width and height keeps its own size instead of being enlarged
+- `autoPageBreak` - set to `true` to move an image in the text flow to the next page when its scaled height exceeds the remaining space. Images with an explicit Y position or taller than the usable page height keep their original position. Defaults to `false`.
 - `link` - a URL to link this image to (shortcut to create an annotation)
 - `goTo` - go to anchor (shortcut to create an annotation)
 - `destination` - create anchor to this image

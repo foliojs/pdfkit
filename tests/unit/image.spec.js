@@ -24,6 +24,58 @@ describe('Image', function () {
     expect(document.y).toBe(originalY + imageHeight);
   });
 
+  describe('autoPageBreak', () => {
+    const src = './tests/images/bee.png';
+
+    test('moves a flowing image and its link to the next page', () => {
+      const first = document.page;
+      document.y = first.maxY() - 100;
+      document.image(src, { autoPageBreak: true, link: 'https://example.org' });
+
+      expect(document.page).not.toBe(first);
+      expect(document.y).toBe(document.page.margins.top + 400);
+      expect(Object.keys(document.page.xobjects)).toHaveLength(1);
+      expect(document.page.annotations).toHaveLength(1);
+    });
+
+    test('uses the fitted image height for each placement', () => {
+      const first = document.page;
+      const options = { fit: [204.5, 500], autoPageBreak: true };
+      document.y = first.maxY() - 200;
+      document.image(src, undefined, undefined, options);
+      expect(document.page).toBe(first);
+      expect(document.y).toBe(first.maxY());
+
+      document.image(src, undefined, undefined, options);
+      expect(document.page).not.toBe(first);
+      expect(document.y).toBe(document.page.margins.top + 200);
+    });
+
+    test('keeps vertical alignment on the new page', () => {
+      const first = document.page;
+      document.y = first.maxY() - 300;
+      document.image(src, {
+        fit: [204.5, 350],
+        valign: 'bottom',
+        autoPageBreak: true,
+      });
+      expect(document.page).not.toBe(first);
+      expect(document.y).toBe(document.page.margins.top + 350);
+    });
+
+    test.each([
+      ['default placement', []],
+      ['explicit coordinates', [72, 600, { autoPageBreak: true }]],
+      ['the y option', [{ y: 600, autoPageBreak: true }]],
+      ['an oversized image', [{ height: 800, autoPageBreak: true }]],
+    ])('stays on the current page with %s', (_, args) => {
+      const first = document.page;
+      document.y = first.maxY() - 100;
+      document.image(src, ...args);
+      expect(document.page).toBe(first);
+    });
+  });
+
   test('parse JPEG with null byte padding in EXIF (issue #1175)', () => {
     const data = fs.readFileSync('./tests/images/issue-1175.jpeg');
     const jpeg = new JPEG(data, 'test');

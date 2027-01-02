@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Add an `autoPageBreak` option for images in the text flow (#813, #1624).
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01
