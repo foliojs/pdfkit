@@ -272,6 +272,18 @@ describe('Vector Graphics', () => {
         '0 0 -0.000001 -0.000001 -0.000002 -0.000002 c',
       ],
       [
+        'from a tiny start point after repeated closePath',
+        (doc) =>
+          doc
+            .moveTo(0.00000049, 0.0000004165)
+            .lineTo(0.0000008, 0.00000068)
+            .closePath()
+            .quadraticCurveTo(0, 0, 0.000001, 0.00000085)
+            .closePath()
+            .quadraticCurveTo(-0.0000008, -0.00000068, -0.000002, -0.0000017),
+        'h\n0 0 m\n0 0 -0.000001 -0.000001 -0.000002 -0.000002 c',
+      ],
+      [
         'from numeric strings',
         (doc) => doc.moveTo(60, 540).quadraticCurveTo('60', '60', '540', '60'),
         '60 220 220 60 540 60 c',
