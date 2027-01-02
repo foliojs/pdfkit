@@ -38,6 +38,15 @@ describe('Image', function () {
     expect(image.height).toBe(400);
   });
 
+  test.each([
+    ['wrapped at 76 characters', (uri) => uri.replace(/.{76}/g, '$&\r\n')],
+    ['with a line break at the end', (uri) => `${uri}\n`],
+  ])('base64 data URI %s is decoded', (_, wrap) => {
+    const image = PDFImage.open(wrap(dataURIs.png), 'test');
+    expect(image.width).toBe(409);
+    expect(image.height).toBe(400);
+  });
+
   test('RGB JPEG is parsed with DeviceRGB color space (regression)', () => {
     const data = fs.readFileSync('./tests/images/bee.jpg');
     const jpeg = new JPEG(data, 'test');
