@@ -113,3 +113,80 @@ describe('color', function () {
     ]);
   });
 });
+
+describe('opacity of text that flows onto a new page', () => {
+  // the [fill, stroke] opacity the text on each page is drawn with
+  const opacityOfPages = (draw, options) => {
+    const doc = new PDFDocument({ compress: false, bufferPages: true });
+    const pages = [];
+    const addContent = doc.addContent;
+    doc.addContent = function (data) {
+      const page = this._pageBuffer.indexOf(this.page);
+      const state = (pages[page] ??= { stack: [], opacity: [1, 1], text: [] });
+      const [, name] = /^\/(Gs\d+) gs$/.exec(data) ?? [];
+      if (data === 'q') state.stack.push(state.opacity);
+      if (data === 'Q') state.opacity = state.stack.pop();
+      if (name) {
+        const { ca, CA } = this.page.ext_gstates[name].data;
+        state.opacity = [ca ?? state.opacity[0], CA ?? state.opacity[1]];
+      }
+      if (/ Tf$/m.test(data)) state.text.push(state.opacity.join());
+      return addContent.call(this, data);
+    };
+    draw(doc);
+    doc.text('lorem '.repeat(1500), options);
+    return pages.map(({ text }) => [...new Set(text)].join(' | '));
+  };
+
+  test.each([
+    ['fillOpacity', (doc) => doc.fillOpacity(0.5), '0.5,1'],
+    ['opacity', (doc) => doc.opacity(0.5), '0.5,0.5'],
+    ['strokeOpacity', (doc) => doc.strokeOpacity(0.5), '1,0.5'],
+    [
+      'fillOpacity and strokeOpacity',
+      (doc) => doc.fillOpacity(0.5).strokeOpacity(0.3),
+      '0.5,0.3',
+    ],
+    [
+      'fillOpacity before a fillColor without opacity',
+      (doc) => doc.fillOpacity(0.5).fillColor('red'),
+      '0.5,1',
+    ],
+    [
+      'fillOpacity after a fillColor with opacity',
+      (doc) => doc.fillColor('red', 0.2).fillOpacity(0.5),
+      '0.5,1',
+    ],
+  ])('%s is kept', (_, draw, expected) => {
+    expect(opacityOfPages(draw)).toEqual([expected, expected, expected]);
+  });
+
+  test('is kept when a pageAdded listener draws with another opacity', () => {
+    const pages = opacityOfPages((doc) => {
+      doc.fillOpacity(0.5);
+      doc.on('pageAdded', () => doc.fillOpacity(0.1).rect(0, 0, 9, 9).fill());
+    });
+    expect(pages).toEqual(['0.5,1', '0.5,1', '0.5,1']);
+  });
+
+  test('an opacity set between save and restore does not reach the text', () => {
+    const pages = opacityOfPages((doc) => {
+      doc.save().opacity(0.1).rect(0, 0, 9, 9).fill().restore();
+    });
+    expect(pages).toEqual(['1,1', '1,1', '1,1']);
+  });
+
+  test('an opacity of an earlier page does not reach the text', () => {
+    const pages = opacityOfPages((doc) => {
+      doc.opacity(0.1).rect(0, 0, 9, 9).fill().addPage();
+    });
+    expect(pages).toEqual(['', '1,1', '1,1', '1,1']);
+  });
+
+  test('switchToPage goes back to the opacity of that page', () => {
+    const pages = opacityOfPages((doc) => {
+      doc.opacity(0.5).addPage().opacity(0.1).switchToPage(0);
+    });
+    expect(pages).toEqual(['0.5,0.5', '', '0.5,0.5', '0.5,0.5']);
+  });
+});
