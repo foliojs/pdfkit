@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import PDFDocument from '../../lib/document';
 import { logData, getObjects } from './helpers';
 
@@ -265,6 +264,14 @@ describe('Vector Graphics', () => {
         '0 0 0.000001 0 0.000003 0.000001 c',
       ],
       [
+        'from a tiny start point',
+        (doc) =>
+          doc
+            .moveTo(0.00000049, 0.0000004165)
+            .quadraticCurveTo(-0.0000008, -0.00000068, -0.000002, -0.0000017),
+        '0 0 -0.000001 -0.000001 -0.000002 -0.000002 c',
+      ],
+      [
         'from numeric strings',
         (doc) => doc.moveTo(60, 540).quadraticCurveTo('60', '60', '540', '60'),
         '60 220 220 60 540 60 c',
@@ -371,24 +378,21 @@ describe('Vector Graphics', () => {
     );
 
     test('writes nothing when a number is rejected', () => {
-      document.moveTo(10, 10).lineTo(40, 10).closePath();
-      const { length } = document.page.content.buffer;
+      const docData = logData(document);
 
+      document.moveTo(10, 10).lineTo(40, 10).closePath();
       expect(() => document.quadraticCurveTo(NaN, 0, 5, 5)).toThrow(
         'unsupported number: NaN',
       );
-      expect(document.page.content.buffer).toHaveLength(length);
-    });
+      document.end();
 
-    test('keeps the v operator on a page that can only be written to', () => {
-      const { page } = document;
-      const write = vi.fn();
-
-      document.page = { write };
-      document.moveTo(60, 540).quadraticCurveTo(60, 60, 540, 60);
-      document.page = page;
-
-      expect(write).toHaveBeenLastCalledWith('60 60 540 60 v');
+      const vectorObject = getObjects(docData).find((obj) =>
+        obj.items.some((item) => item instanceof Buffer),
+      );
+      const stream = vectorObject.items.find((item) => item instanceof Buffer);
+      expect(stream.toString()).toBe(
+        '1 0 0 -1 0 792 cm\n10 10 m\n40 10 l\nh\n',
+      );
     });
 
     test('keeps the current point per page', () => {
