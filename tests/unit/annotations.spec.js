@@ -343,6 +343,19 @@ describe('Annotations', () => {
     });
   });
 
+  describe('spot color', () => {
+    test('writes the CMYK alternate as the annotation color', () => {
+      document.addSpotColor('BrandRed', 0, 100, 100, 0);
+
+      document.highlight(10, 10, 100, 20, { color: 'BrandRed' });
+      document.rectAnnotation(10, 40, 100, 20, { color: 'BrandRed' });
+
+      const annotations = document.page.annotations;
+      expect(annotations[0].data.C).toEqual([0, 1, 1, 0]);
+      expect(annotations[1].data.C).toEqual([0, 1, 1, 0]);
+    });
+  });
+
   describe('text markup QuadPoints', () => {
     test.each([
       ['highlight', (doc) => doc.highlight(10, 30, 30, 30)],

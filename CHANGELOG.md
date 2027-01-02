@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix annotations given a spot color by name, such as `highlight()` with `color`, writing a reference to the color space as their color. Highlights came out invisible; the spot color's CMYK alternate is now used
 
 ### [v0.22.0] - 2027-01-01
 
