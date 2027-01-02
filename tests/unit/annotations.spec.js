@@ -1,6 +1,6 @@
 import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
-import { logData } from './helpers';
+import { logData, renderPdf } from './helpers';
 
 // manual mock for PDFSecurity to ensure stored id will be the same accross different systems
 PDFSecurity.generateFileID = () => {
@@ -277,6 +277,15 @@ describe('Annotations', () => {
       expect(dataStr).not.toContain('/textColor');
       expect(options).toEqual({ textColor, color: 'white' });
       expect(document._root.data).not.toHaveProperty('AcroForm');
+    });
+
+    test('writes a near-zero textColor in the default appearance as decimal', async () => {
+      document.textAnnotation(10, 30, 100, 30, 'Read me', {
+        textColor: [2.8e-14, 0, 255],
+      });
+      const pdf = (await renderPdf(document)).toString('latin1');
+
+      expect(pdf).toContain('/DA (0 0 1 rg)');
     });
 
     test.each([[undefined], [null], ['not-a-color'], [[1, 2]]])(
