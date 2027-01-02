@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Use the last modification time of files attached from disk instead of the time their metadata last changed
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01
