@@ -730,6 +730,54 @@ Q
     );
   });
 
+  describe('bounds of aligned text', () => {
+    const width = 200;
+    // the lines are broken by hand, so none of them ends in a space
+    const text = 'Total\namount due';
+    let textWidth;
+
+    beforeEach(() => {
+      textWidth = document.widthOfString('amount due');
+    });
+
+    test.each([
+      ['left', 0],
+      ['center', 0.5],
+      ['right', 1],
+    ])('%s starts at the widest line', (align, share) => {
+      const bounds = document.boundsOfString(text, 50, 60, { width, align });
+      expect(bounds.x).toBeCloseTo(50 + (width - textWidth) * share);
+      expect(bounds.y).toBe(60);
+      expect(bounds.width).toBeCloseTo(textWidth);
+
+      document.text(text, 50, 60, { width, align });
+      const [, widest] = parseTextStreams(collectPdf(document));
+      expect(widest.x).toBeCloseTo(bounds.x);
+    });
+
+    test.each([
+      [90, (x, y, h, near) => [x, y - width, h, width - near]],
+      [180, (x, y, h, near) => [x - width, y - h, width - near, h]],
+      [270, (x, y, h, near) => [x - h, y + near, h, width - near]],
+    ])('right is rotated by %d around the position', (rotation, expected) => {
+      const options = { width, align: 'right', rotation };
+      const bounds = document.boundsOfString(text, 300, 300, options);
+      const height = 2 * document.currentLineHeight(true);
+      const near = width - textWidth;
+      const { x, y } = bounds;
+
+      expected(300, 300, height, near).forEach((value, i) => {
+        expect([x, y, bounds.width, bounds.height][i]).toBeCloseTo(value);
+      });
+    });
+
+    test('right in the first of two columns', () => {
+      const options = { width, align: 'right', columns: 2, columnGap: 20 };
+      const bounds = document.boundsOfString('Total', 50, 60, options);
+      expect(bounds.x).toBeCloseTo(50 + 90 - document.widthOfString('Total'));
+    });
+  });
+
   describe('lineGap option', () => {
     test.each([0, 5])(
       '%s overrides the document line gap in text and measurements',
