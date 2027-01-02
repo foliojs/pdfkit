@@ -730,6 +730,37 @@ Q
     );
   });
 
+  describe('soft hyphens - #457', () => {
+    const lines = (text, options) => {
+      document.text(text, 10, 10, options);
+      return parseTextStreams(collectPdf(document)).map((line) => line.text);
+    };
+
+    test('are drawn only where a word is broken', () => {
+      const word = 'Kraft\u00ADfahr\u00ADzeug\u00ADhaft\u00ADpflicht';
+      const width = document.widthOfString('Kraftfahrzeug-');
+      expect(lines(word, { width })).toEqual(['Kraftfahrzeug-', 'haftpflicht']);
+    });
+
+    test('are not drawn with lineBreak: false', () => {
+      expect(lines('co\u00ADoperate', { lineBreak: false })).toEqual([
+        'cooperate',
+      ]);
+    });
+
+    test.each([['Helvetica'], ['tests/fonts/Roboto-Regular.ttf']])(
+      'have no width in %s',
+      (font) => {
+        document.font(font);
+        const options = { characterSpacing: 2 };
+        expect(document.widthOfString('\u00AD', options)).toBe(0);
+        expect(document.widthOfString('co\u00ADoperate', options)).toBe(
+          document.widthOfString('cooperate', options),
+        );
+      },
+    );
+  });
+
   describe('lineGap option', () => {
     test.each([0, 5])(
       '%s overrides the document line gap in text and measurements',

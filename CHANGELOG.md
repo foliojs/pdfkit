@@ -3,6 +3,8 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix soft hyphens inside a line being drawn as hyphens in the standard fonts. Fixes #457
+- Fix an empty line above a word that only fits without its hyphen, and that hyphen running past the line width, in embedded fonts
 
 ### [v0.22.0] - 2027-01-01
 

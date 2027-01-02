@@ -651,8 +651,6 @@ describe('LineWrapper', () => {
       return lines;
     };
 
-    // the standard fonts draw a soft hyphen with the hyphen glyph, so its
-    // width already pays for the hyphen shown at the end of the line
     test('starts a paragraph when it fits with its hyphen', () => {
       const width = document.widthOfString('Kranken-');
       expect(wrapLines('Kranken\u00ADhaus', { width })).toEqual([
@@ -679,7 +677,6 @@ describe('LineWrapper', () => {
     });
 
     test('leaves room for the hyphen in an embedded font', () => {
-      // embedded fonts give the soft hyphen no width
       document.font('tests/fonts/Roboto-Regular.ttf');
       const width = document.widthOfString('a computer-');
       expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
@@ -690,5 +687,46 @@ describe('LineWrapper', () => {
         wrapLines('a computer\u00ADscreen', { width: width - 0.1 }),
       ).toEqual(['a', 'computer-', 'screen']);
     });
+
+    test.each([['Helvetica'], ['tests/fonts/Roboto-Regular.ttf']])(
+      'is drawn without its hyphen when a line has no room for both in %s',
+      (font) => {
+        document.font(font);
+        const width = document.widthOfString('computer');
+        expect(wrapLines('computer\u00ADscreen', { width })).toEqual([
+          'computer',
+          'screen',
+        ]);
+        expect(wrapLines('a computer\u00ADscreen', { width })).toEqual([
+          'a',
+          'computer',
+          'screen',
+        ]);
+      },
+    );
+
+    test('leaves room for the hyphen with character spacing', () => {
+      const characterSpacing = 3;
+      const width =
+        document.widthOfString('a computer-', { characterSpacing }) +
+        characterSpacing;
+      expect(
+        wrapLines('a computer\u00ADscreen', { width, characterSpacing }),
+      ).toEqual(['a computer-', 'screen']);
+      expect(
+        wrapLines('a computer\u00ADscreen', {
+          width: width - 0.1,
+          characterSpacing,
+        }),
+      ).toEqual(['a', 'computer-', 'screen']);
+    });
+
+    test.each([['AV\u00ADAVA'], ['\u00ADAVAVA'], ['AVA\u00AD\u00ADVA']])(
+      'keeps %j on one line when it fits without a hyphen',
+      (text) => {
+        const width = document.widthOfString('AVAVA');
+        expect(wrapLines(text, { width })).toEqual([text]);
+      },
+    );
   });
 });
