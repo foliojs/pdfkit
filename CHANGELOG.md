@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix paragraphs after a line break in `continued` text starting where the previous segment ended instead of at the left edge or their `indent`
+- Fix the second and later columns losing the indent of `indentAllLines`
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01

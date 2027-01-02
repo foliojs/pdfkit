@@ -1,6 +1,7 @@
 import PDFDocument from '../../lib/document';
 import { vi } from 'vitest';
 import LineWrapper from '../../lib/line_wrapper';
+import { parseTextStreams, renderPdf } from './helpers';
 
 describe('LineWrapper', () => {
   let document;
@@ -349,6 +350,95 @@ describe('LineWrapper', () => {
       expect(lines).toEqual(expected);
     },
   );
+
+  test.each([
+    [{}, [0, 36, 0, 36, 0]],
+    [{ indent: 12 }, [12, 48, 12, 48, 12]],
+    [{ indent: 12, indentAllLines: true }, [12, 48, 12, 48, 12]],
+  ])(
+    'a line break in continued text starts a new paragraph with %j',
+    (options, expected) => {
+      document.font('Courier', 10);
+      const wrapper = new LineWrapper(document, { width: 300, ...options });
+      const starts = [];
+      wrapper.on('line', () => starts.push(document.x));
+      wrapper.wrap('Name: ', { ...options, continued: true });
+      wrapper.wrap('Ann\nCity: ', { ...options, continued: true });
+      wrapper.wrap('Oslo\nEnd', options);
+      expect(starts).toEqual(expected);
+    },
+  );
+
+  describe('indent options changed in continued text', () => {
+    const positions = async (first, next, y = 0, middle = 'Ann\nCity of') => {
+      document.font('Courier', 10);
+      document.text('Name ', 0, y, { width: 240, ...first, continued: true });
+      document.text(middle, { ...next, continued: true });
+      document.text(' Oslo\nEnd');
+      const pdf = (await renderPdf(document)).toString('latin1');
+      return parseTextStreams(pdf).map(({ text, x }) => [text.trim(), x]);
+    };
+    const all = { indent: 12, indentAllLines: true };
+
+    test.each([
+      [{}, all, [0, 30, 12, 54, 12]],
+      [{ indent: 12 }, { indentAllLines: true }, [12, 42, 12, 54, 12]],
+      [all, { indentAllLines: false }, [12, 42, 12, 54, 12]],
+      [all, { indent: 20 }, [12, 42, 20, 62, 20]],
+    ])(
+      'new paragraphs use the new indent, %j then %j',
+      async (first, next, xs) => {
+        const names = ['Name', 'Ann', 'City of', 'Oslo', 'End'];
+        expect(await positions(first, next)).toEqual(
+          names.map((n, i) => [n, xs[i]]),
+        );
+      },
+    );
+
+    test('a long word is split to the width left by the new indent', async () => {
+      const next = { indent: 6, indentAllLines: true };
+      expect(
+        await positions({ width: 60 }, next, 0, 'Ann\nABCDEFGHIJ'),
+      ).toEqual([
+        ['Name', 0],
+        ['Ann', 30],
+        ['ABCDEFGHI', 6],
+        ['J', 6],
+        ['Oslo', 12],
+        ['End', 6],
+      ]);
+    });
+
+    test.each([
+      [all, {}],
+      [all, { indentAllLines: false }],
+    ])('a column break keeps the indent, %j then %j', async (first, next) => {
+      const lineHeight = document.font('Courier', 10).currentLineHeight(true);
+      const columns = { columns: 2, columnGap: 20, height: lineHeight * 1.5 };
+      const drawn = await positions({ ...first, ...columns }, next);
+      expect(drawn.slice(2)).toEqual([
+        ['City of', 142],
+        ['Oslo', 184],
+      ]);
+    });
+
+    test.each([
+      [all, {}],
+      [{}, all],
+    ])('a page break keeps the indent, %j then %j', async (first, next) => {
+      const lineHeight = document.font('Courier', 10).currentLineHeight(true);
+      const y = document.page.maxY() - lineHeight * 1.5;
+      const pageAdded = vi.fn();
+      document.on('pageAdded', pageAdded);
+      const drawn = await positions(first, next, y);
+      expect(pageAdded).toHaveBeenCalledTimes(1);
+      expect(drawn.slice(2)).toEqual([
+        ['City of', 12],
+        ['Oslo', 54],
+        ['End', 12],
+      ]);
+    });
+  });
 
   test('indentAllLines keeps the indent when the text is continued', () => {
     const geometry = [];
