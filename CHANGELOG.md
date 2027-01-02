@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- Fix computed colors with a component that is almost zero, such as `[2.8e-14, 0, 255]`, being drawn in a wrong color. The component was written with an exponent, which PDF does not support. Color components are now rounded to six decimals, like coordinates
+- Fix computed colors with a component that is almost zero, such as `[2.8e-14, 0, 255]`, being drawn in a wrong color
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01

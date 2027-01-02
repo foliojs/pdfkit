@@ -1,5 +1,5 @@
 import PDFDocument from '../../lib/document';
-import { logData } from './helpers';
+import { logData, renderPdf } from './helpers';
 
 describe('Pattern', function () {
   let document;
@@ -78,7 +78,7 @@ f\n`,
     ]);
   });
 
-  test('Uncolored tiling pattern with a color component that is almost zero', () => {
+  test('Uncolored tiling pattern with a color component that is almost zero', async () => {
     const pattern = document.pattern(
       [1, 1, 4, 4],
       3,
@@ -86,9 +86,9 @@ f\n`,
       '1 w 0 1 m 4 5 l s 2 0 m 5 3 l s',
     );
     document.rect(0, 0, 100, 100).fill([pattern, [2.8e-14, 0, 255]]);
+    const pdf = (await renderPdf(document)).toString('latin1');
 
-    const content = Buffer.concat(document.page.content.buffer).toString();
-    expect(content).toContain('/CsPDeviceRGB cs\n0 0 1 /P1 scn\n');
+    expect(pdf).toMatch(/\/CsPDeviceRGB cs\n0 0 1 \/P\d+ scn\n/);
   });
 
   test('Pattern naming', () => {
