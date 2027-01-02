@@ -126,7 +126,6 @@ export default [
     input: 'lib/document.browser.js',
     external,
     output: {
-      name: 'pdfkit.es',
       file: 'js/pdfkit.browser.mjs',
       format: 'es',
       sourcemap: true,
@@ -137,10 +136,9 @@ export default [
   {
     input: 'lib/document.browser.standalone.js',
     output: {
-      file: 'js/pdfkit.standalone.js',
-      format: 'umd',
-      name: 'PDFDocument',
-      exports: 'default',
+      file: 'js/pdfkit.standalone.mjs',
+      format: 'es',
+      sourcemap: true,
     },
     plugins: browserPlugins(),
   },
