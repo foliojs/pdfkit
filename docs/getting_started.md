@@ -184,8 +184,8 @@ It requires a `pdfVersion` of `1.5` or higher, and cannot be used with encryptio
 ## Adding pages
 
 The first page of a PDFKit document is added for you automatically when you
-create the document unless you provide `autoFirstPage: false`. Subsequent pages must be added by you. Luckily, it is
-quite simple!
+create the document unless you provide `autoFirstPage: false`. PDFKit adds pages automatically as text flows beyond the bottom margin.
+To start a new page yourself, call `addPage()`.
 
     doc.addPage()
 
@@ -243,6 +243,30 @@ For example:
         right: 72
       }
     });
+
+### Mirrored margins
+
+For double-sided printing, use `onPageAdded` to give the binding edge a wider
+margin. The callback runs on the first page and whenever text flows onto a new
+page. Set `doc.x` to the new left margin because PDFKit positions the cursor
+before calling the callback.
+
+    let pageNumber = 0;
+    const doc = new PDFDocument({
+      onPageAdded(doc) {
+        pageNumber += 1;
+        const odd = pageNumber % 2 === 1;
+        doc.page.margins.left = odd ? 90 : 54;
+        doc.page.margins.right = odd ? 54 : 90;
+        doc.x = doc.page.margins.left;
+      }
+    });
+
+    doc.text('A long paragraph. '.repeat(500));
+
+Swapping the margins keeps the text width constant. Wrapped text that starts at
+the left margin follows the new margin on each page. Text that starts at a
+different x position keeps that position.
 
 ## Switching to previous pages
 
