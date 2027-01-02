@@ -188,4 +188,52 @@ describe('Image', function () {
       expect(ref.data.ca).toBe(0.5);
     });
   });
+
+  describe('links in tagged documents', () => {
+    const src = './tests/images/bee.png';
+    let tagged;
+
+    beforeEach(() => {
+      tagged = new PDFDocument({ tagged: true, pdfVersion: '1.7' });
+    });
+
+    test.each([
+      ['link', 'http://example.com'],
+      ['goTo', 'chapter-2'],
+    ])('%s is connected to the Link element it is in', (option, target) => {
+      const linkElement = tagged.struct('Link', { alt: 'Home page' });
+      tagged.addStructure(linkElement);
+      linkElement.add(() => tagged.image(src, { [option]: target }));
+
+      const [annotation] = tagged.page.annotations;
+      expect(
+        tagged.getStructParentTree().get(annotation.data.StructParent),
+      ).toBe(linkElement.dictionary);
+      tagged.end();
+    });
+
+    test('link is described by the alt of its Link element', () => {
+      tagged.addStructure(
+        tagged.struct('Link', { alt: 'Home page' }, () =>
+          tagged.image(src, { link: 'http://example.com' }),
+        ),
+      );
+
+      const [annotation] = tagged.page.annotations;
+      expect(annotation.data.Contents).toEqual(new String('Home page'));
+      tagged.end();
+    });
+
+    test('link outside a Link element is not connected', () => {
+      tagged.addStructure(
+        tagged.struct('Figure', { alt: 'A bee' }, () =>
+          tagged.image(src, { link: 'http://example.com' }),
+        ),
+      );
+
+      const [annotation] = tagged.page.annotations;
+      expect(annotation.data).not.toHaveProperty('StructParent');
+      tagged.end();
+    });
+  });
 });
