@@ -49,6 +49,26 @@ describe('Annotations', () => {
       ]);
     });
 
+    test.each([
+      [
+        'path',
+        'https://example.com/a%20b/Köln',
+        'https://example.com/a%20b/K%C3%B6ln',
+      ],
+      [
+        'query',
+        'https://example.com/?q=東京&e=😀',
+        'https://example.com/?q=%E6%9D%B1%E4%BA%AC&e=%F0%9F%98%80',
+      ],
+      ['host name', 'https://münchen.de/', 'https://m%C3%BCnchen.de/'],
+    ])('using url with non-ASCII characters in the %s', (_label, url, uri) => {
+      const docData = logData(document);
+
+      document.text('Go to url', { link: url });
+
+      expect(docData.join('\n')).toContain(`/URI (${uri})`);
+    });
+
     test('using url on continue', () => {
       document.addPage();
 
