@@ -205,6 +205,7 @@ describe('LineWrapper', () => {
       document.y += document.currentLineHeight(true);
     });
     wrapper.on('sectionEnd', () => events.push('sectionEnd'));
+    wrapper.on('end', () => events.push('end'));
 
     wrapper.wrap(
       `multiple lines of text that should span across pages`.repeat(4),
@@ -223,6 +224,7 @@ describe('LineWrapper', () => {
       'lastLine',
       'line',
       'sectionEnd',
+      'end',
     ]);
   });
 
