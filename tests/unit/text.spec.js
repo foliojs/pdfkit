@@ -679,6 +679,35 @@ Q
       expect(document.y).toBeCloseTo(top + 4 * lh);
     });
 
+    test('boundsOfString covers the text in the second column', () => {
+      document.font('Courier', 10);
+      const options = { width: 120, height: 14, columns: 2, columnGap: 20 };
+      const text = 'AB\nCD';
+      const bounds = document.boundsOfString(text, 50, 50, options);
+      document.text(text, 50, 50, options);
+
+      const [, last] = parseTextStreams(collectPdf(document));
+      expect(last.x).toBe(120);
+      expect(bounds.x + bounds.width).toBe(last.x + 12);
+    });
+
+    test('boundsOfString omits unused columns', () => {
+      const bounds = document.boundsOfString('Total', twoColumns);
+      expect(bounds.width).toBeCloseTo(document.widthOfString('Total'));
+    });
+
+    test('rotated bounds include the gap to the last occupied column', () => {
+      document.font('Courier', 10);
+      const bounds = document.boundsOfString('AB\nCD', {
+        width: 180,
+        height: 14,
+        columns: 3,
+        columnGap: 15,
+        rotation: 90,
+      });
+      expect(bounds.height).toBe(50 + 15 + 12);
+    });
+
     test('boundsOfString measures the tallest column', () => {
       const { height } = document.boundsOfString(lines(6), twoColumns);
 
