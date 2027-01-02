@@ -39,6 +39,19 @@ describe('table', () => {
     ).toEqual([...names, 'Jane...']);
   });
 
+  test('draws every line of a cell in an embedded font', () => {
+    const document = new PDFDocument({
+      font: 'tests/fonts/Roboto-Regular.ttf',
+    });
+    const fragment = vi.spyOn(document, '_fragment');
+    document.table({ data: [['12 High Street\nLondon\nUK']] });
+    expect(fragment.mock.calls.map(([text]) => text)).toEqual([
+      '12 High Street',
+      'London',
+      'UK',
+    ]);
+  });
+
   test('a narrow cell draws both measured lines in full', () => {
     const document = new PDFDocument({ compress: false });
     document.table({
