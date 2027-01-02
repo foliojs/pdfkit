@@ -28,6 +28,31 @@ describe('PNGImage', () => {
   });
 
   test.each([
+    ['fish.png', 1],
+    ['bee.png', 3],
+    ['straight.png', 3], // 16 bits per channel
+    ['interlaced-rgb-alpha-8bit.png', 3],
+  ])('splits the colors and the alpha of %s', async (filename, colors) => {
+    const data = fs.readFileSync(`tests/images/${filename}`);
+    const channel = (index) =>
+      sharp(data).extractChannel(index).raw().toBuffer();
+    const image = new PNGImage(data, 'I1');
+    const end = vi.spyOn(PDFReference.prototype, 'end');
+
+    image.embed(new PDFDocument());
+
+    const [imgData] = end.mock.calls[end.mock.contexts.indexOf(image.obj)];
+    end.mockRestore();
+    const pixels = inflateSync(imgData);
+    for (let color = 0; color < colors; color++) {
+      const actual = pixels.filter((_, i) => i % colors === color);
+      expect(actual.equals(await channel(color))).toBe(true);
+    }
+    const alpha = inflateSync(image.alphaChannel);
+    expect(alpha.equals(await channel('alpha'))).toBe(true);
+  });
+
+  test.each([
     ['interlaced-grayscale-8bit.png', [0, 0]],
     ['interlaced-rgb-8bit.png', [0, 0, 0, 0, 0, 0]],
   ])(
