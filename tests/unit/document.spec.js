@@ -37,16 +37,20 @@ describe('PDFDocument', () => {
   });
 
   describe('document info', () => {
-    test('accepts properties with value undefined', () => {
-      expect(() => new PDFDocument({ info: { Title: undefined } })).not.toThrow(
-        new TypeError("Cannot read property 'toString' of undefined"),
-      );
-    });
+    test.each([undefined, null])('leaves out properties set to %s', (value) => {
+      const document = new PDFDocument({
+        info: { Title: value, Producer: value, CreationDate: value },
+      });
+      const docData = logData(document);
+      document.info.Author = value;
+      document.end();
 
-    test('accepts properties with value null', () => {
-      expect(() => new PDFDocument({ info: { Title: null } })).not.toThrow(
-        new TypeError("Cannot read property 'toString' of null"),
-      );
+      const data = docData.join('\n');
+      expect(data).not.toContain('/Title');
+      expect(data).not.toContain('/Author');
+      expect(data).toContain('/Producer');
+      expect(data).toContain('(PDFKit)');
+      expect(data).toContain('/CreationDate');
     });
   });
 
