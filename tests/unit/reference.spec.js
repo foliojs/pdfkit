@@ -49,22 +49,25 @@ describe('PDFReference', () => {
     expect(docData.filter((chunk) => chunk === '1 0 obj')).toHaveLength(1);
   });
 
-  test('a failed object-stream conversion can be retried', () => {
+  test('a failed object-stream conversion can be retried', async () => {
     const doc = new PDFDocument({
       pdfVersion: '1.5',
       objectStreams: true,
       compress: false,
     });
-    const docData = logData(doc);
     const data = { Count: NaN };
     const ref = doc.ref(data);
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
 
     expect(() => ref.end()).toThrow(/unsupported number: NaN/);
     data.Count = 0;
+    const ended = new Promise((resolve) => doc.on('end', resolve));
     doc.end();
     ref.end();
+    await ended;
 
-    const pdf = docData.join('');
+    const pdf = Buffer.concat(chunks).toString('latin1');
     expect(pdf).toContain('/Count 0');
     expect(pdf).toContain('%%EOF');
   });
