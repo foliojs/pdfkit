@@ -1,5 +1,4 @@
 import { babel } from '@rollup/plugin-babel';
-import commonjs from '@rollup/plugin-commonjs';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import asset from './tools/asset-plugin.mjs';
 import binary from './tools/binary-plugin.mjs';
@@ -127,7 +126,6 @@ export default [
     input: 'lib/document.browser.js',
     external,
     output: {
-      name: 'pdfkit.es',
       file: 'js/pdfkit.browser.mjs',
       format: 'es',
       sourcemap: true,
@@ -138,12 +136,11 @@ export default [
   {
     input: 'lib/document.browser.standalone.js',
     output: {
-      file: 'js/pdfkit.standalone.js',
-      format: 'umd',
-      name: 'PDFDocument',
-      exports: 'default',
+      file: 'js/pdfkit.standalone.mjs',
+      format: 'es',
+      sourcemap: true,
     },
-    plugins: browserPlugins(commonjs()),
+    plugins: browserPlugins(),
   },
   // Experimental helpers for collecting document output.
   {
