@@ -90,6 +90,29 @@ describe('browser stream', function () {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  test.each(['on', 'once'])(
+    '%s calls listeners with the stream as this',
+    function (method) {
+      const stream = new Readable();
+      const calls = [];
+      stream[method]('pageAdded', function (...args) {
+        calls.push({ receiver: this, args });
+      });
+
+      stream.emit('pageAdded', 'first', 1);
+      stream.emit('pageAdded', 'second', 2);
+
+      expect(calls).toEqual(
+        method === 'once'
+          ? [{ receiver: stream, args: ['first', 1] }]
+          : [
+              { receiver: stream, args: ['first', 1] },
+              { receiver: stream, args: ['second', 2] },
+            ],
+      );
+    },
+  );
+
   test('pipe writes every chunk and ends the destination', async function () {
     const stream = new Readable();
     const target = destination();
