@@ -42,6 +42,17 @@ describe('List', () => {
       expect(docData).toContainText({ text: 'item 3' });
     });
 
+    test('converts items that are not strings, like text()', () => {
+      const docData = logData(document);
+
+      document.list([2024, [true, null], 'last']);
+      document.end();
+
+      expect(docData).toContainText({ text: '2024' });
+      expect(docData).toContainText({ text: 'true' });
+      expect(docData).toContainText({ text: 'last' });
+    });
+
     test('position after automatic new page - #1596', () => {
       const docData = logData(document);
 
