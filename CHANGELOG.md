@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Keep partial `arc()` segments from bulging outside the requested radius
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01

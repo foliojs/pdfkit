@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import PDFDocument from '../../lib/document';
 import { logData, getObjects } from './helpers';
 
@@ -10,6 +11,23 @@ describe('Vector Graphics', () => {
       compress: false,
     });
   });
+
+  test.each([false, true])(
+    'the midpoint of a 60 degree arc stays on the circle (anticlockwise: %s)',
+    (anticlockwise) => {
+      const curve = vi.spyOn(document, 'bezierCurveTo');
+      const angle = (anticlockwise ? -1 : 1) * (Math.PI / 3);
+      document.arc(0, 0, 100, 0, angle, anticlockwise);
+
+      expect(curve).toHaveBeenCalledTimes(1);
+      const [x1, y1, x2, y2, x3, y3] = curve.mock.calls[0];
+      // Evaluate the cubic halfway from its starting point (100, 0).
+      const x = (100 + 3 * x1 + 3 * x2 + x3) / 8;
+      const y = (3 * y1 + 3 * y2 + y3) / 8;
+      expect(x).toBeCloseTo(100 * Math.cos(angle / 2));
+      expect(y).toBeCloseTo(100 * Math.sin(angle / 2));
+    },
+  );
 
   describe('dash', () => {
     test('with numeric length argument', () => {
