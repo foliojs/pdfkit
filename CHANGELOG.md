@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 - Fix highlights, underlines and strikeouts on rotated or skewed text. The annotation `/QuadPoints` now follow the transformed text edges.
 
 ### [v0.22.0] - 2027-01-01
