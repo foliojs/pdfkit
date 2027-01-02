@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix the structure of tables with `rowSpan` in tagged documents. A cell that spans rows was put in the `TR` of the last row it spans instead of the first, so it was read after the cells of the rows below, and a spanning row header was missing from the `Headers` of all but that last row. veraPDF failed such tables under PDF/UA-1, rules 7.2-41 and 7.2-43
 
 ### [v0.22.0] - 2027-01-01
 
