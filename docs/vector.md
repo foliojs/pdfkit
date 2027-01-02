@@ -101,6 +101,7 @@ style. PDFKit has many methods designed to do just that.
 * `opacity`
 * `fillOpacity`
 * `strokeOpacity`
+* `blendMode`
 
 Some of these are pretty self explanatory, but let's go through a few of them.
 
@@ -179,6 +180,13 @@ The `fillColor` and `strokeColor` methods accept an optional second argument as 
 setting the `fillOpacity` and `strokeOpacity`. Finally, the `opacity` method
 is a convenience method that sets both the fill and stroke opacity to the same
 value.
+
+The `blendMode` method sets how what you draw next mixes with what is below it. It takes
+the CSS names of the 16 PDF blend modes, such as `multiply` or `color-dodge`, and needs
+`pdfVersion: '1.4'` or higher. Of these modes, PDF/A-1 permits only `normal`. Like the
+opacity, the mode is part of what `save` and `restore` handle, and a new page starts with
+`normal`. For example, `doc.blendMode('multiply')` keeps the white of a scanned stamp from
+hiding the text below it.
 
 The `fill` and `stroke` methods also accept a color as an argument so
 that you don't have to call `fillColor` or `strokeColor` beforehand. The

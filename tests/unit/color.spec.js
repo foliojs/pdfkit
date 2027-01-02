@@ -112,4 +112,20 @@ describe('color', function () {
         '>>]',
     ]);
   });
+
+  test('blendMode', function () {
+    const doc = new PDFDocument({ compress: false });
+    const data = logData(doc);
+    doc.blendMode('multiply').blendMode('color-dodge');
+    doc.end();
+
+    const pdf = data.join('\n');
+    expect(pdf).toContain('/BlendModeMultiply gs\n/BlendModeColorDodge gs\n');
+    expect(pdf).toContain(
+      '/ExtGState <<\n' +
+        '/BlendModeMultiply <<\n/Type /ExtGState\n/BM /Multiply\n>>\n' +
+        '/BlendModeColorDodge <<\n/Type /ExtGState\n/BM /ColorDodge\n>>\n' +
+        '>>',
+    );
+  });
 });
