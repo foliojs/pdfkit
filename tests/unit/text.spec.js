@@ -730,6 +730,78 @@ Q
     );
   });
 
+  describe('continued text with a pageAdded listener', () => {
+    const draw = (listener, texts, { fontSize, ...options } = {}) => {
+      const doc = new PDFDocument({
+        size: [300, 200],
+        margin: 40,
+        compress: false,
+      });
+      if (listener) {
+        doc.on('pageAdded', () => {
+          listener(doc);
+          doc.x = doc.page.margins.left;
+          doc.y = doc.page.margins.top;
+        });
+      }
+      // one line fits on the first page
+      doc.y = doc.page.maxY() - 1.5 * doc.currentLineHeight(true);
+      texts.forEach((text, i) => {
+        if (i === 1 && fontSize) doc.fontSize(fontSize);
+        doc.text(text, { ...options, continued: i < texts.length - 1 });
+      });
+      doc.text('next paragraph');
+      return parseTextStreams(collectPdf(doc));
+    };
+    const word = 'word '.repeat(12);
+
+    test.each([
+      ['the first segment', [`${word}one `, 'two ', 'three'], {}],
+      ['a later segment', ['one ', `${word}two `, 'three'], {}],
+      ['a segment with a newline', ['one\ntwo ', 'three'], {}],
+      [
+        'front of a larger segment',
+        ['one ', 'two ', 'three'],
+        { fontSize: 20 },
+      ],
+      ['the last segment', ['one ', 'two ', `${word}three`], {}],
+      ['an indented segment', [`${word}one `, 'two'], { indent: 20 }],
+    ])(
+      'a header leaves text with a page break in %s as it is',
+      (_, texts, options) => {
+        const header = (doc) => doc.text('header', 10, 10);
+        const lines = draw(header, texts, options);
+        const headers = lines.filter(({ text }) => text === 'header');
+
+        expect(headers).toHaveLength(1);
+        expect(headers[0].x).toBe(10);
+        expect(lines.filter((line) => !headers.includes(line))).toEqual(
+          draw(null, texts, options),
+        );
+      },
+    );
+
+    test('measuring in the listener keeps the text continued', () => {
+      const texts = [`${word}one `, 'two ', 'three'];
+
+      expect(draw((doc) => doc.heightOfString('header'), texts)).toEqual(
+        draw(null, texts),
+      );
+    });
+
+    test('a header does not take the options of the text', () => {
+      expect.assertions(1);
+      const header = (doc) => {
+        const link = vi.spyOn(doc, 'link');
+        doc.text('header', 10, 10);
+        expect(link).not.toHaveBeenCalled();
+        link.mockRestore();
+      };
+
+      draw(header, [`${word}one `, 'two'], { link: 'https://example.com' });
+    });
+  });
+
   describe('lineGap option', () => {
     test.each([0, 5])(
       '%s overrides the document line gap in text and measurements',

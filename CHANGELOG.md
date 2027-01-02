@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix overlapping `continued` text and a misplaced header when a `pageAdded` listener draws text on the new page
 
 ### [v0.22.0] - 2027-01-01
 
