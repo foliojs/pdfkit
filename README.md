@@ -14,18 +14,17 @@ You can also read the guide as a [self-generated PDF](http://pdfkit.org/docs/gui
 If you'd like to see how it was generated, check out the README in the [docs](https://github.com/foliojs/pdfkit/tree/master/docs)
 folder.
 
-You can also try out an interactive in-browser demo of PDFKit [here](http://pdfkit.org/demo/browser.html).
+You can also try out an interactive in-browser demo of PDFKit [here](https://pdfkit.org/examples/playground/dist/index.html).
 
 ## Installation
 
-Use [npm](http://npmjs.org/) or [yarn](https://yarnpkg.com/) package manager. Just type the following command:
+Use [npm](http://npmjs.org/) or other node package manager. Just type the following command:
 
 ```bash
 # with npm
 npm install pdfkit
 
-# with yarn
-yarn add pdfkit
+# or equivalent command for your package manager
 ```
 
 ## Features
@@ -65,18 +64,12 @@ yarn add pdfkit
 - Patterns fills
 - Higher level APIs for laying out content
 - More performance optimizations
-- Even more awesomeness, perhaps written by you! Please fork this repository and send me pull requests.
 
 ## Example
 
-Both `const PDFDocument = require('pdfkit')` and
-`import PDFDocument from 'pdfkit'` remain supported for backward compatibility.
-New code should prefer the named `PDFDocument` export, which will make a future
-migration to an ESM-only package more straightforward.
-
 ```javascript
-const { PDFDocument } = require('pdfkit');
-const fs = require('fs');
+import { PDFDocument } from 'pdfkit';
+import fs from 'fs';
 
 // Create a document
 const doc = new PDFDocument();
@@ -132,6 +125,10 @@ doc
 doc.end();
 ```
 
+> Both `const PDFDocument = require('pdfkit')` and `import PDFDocument from 'pdfkit'` remain supported for backward compatibility.
+> New code should prefer the named `PDFDocument` export, which will make a future
+migration to an ESM-only package more straightforward.
+
 [The PDF output from this example](http://pdfkit.org/demo/out.pdf) (with a few additions) shows the power of PDFKit — producing
 complex documents with a very small amount of code. For more, see the `demo` folder and the
 [PDFKit programming guide](http://pdfkit.org/docs/getting_started.html).
@@ -173,21 +170,20 @@ bundle has no `import.meta.url` and says so when PDF/A output is requested.
 
 ## Browser Usage
 
-There are three ways to use PDFKit in the browser:
+Use a bundler ([Parcel](https://parceljs.org/), [Vite](https://vitejs.dev/), [Webpack](https://webpack.js.org/)) or import directly from a CDN ([JSDelivr](https://www.jsdelivr.com/), [esm.sh](https://esm.sh/)).
 
-- Use [Browserify](http://browserify.org/). See demo [source code](https://github.com/foliojs/pdfkit/blob/master/examples/browserify/browser.js) and [build script](https://github.com/foliojs/pdfkit/blob/master/package.json#L62)
-- Use [webpack](https://webpack.js.org/). See [complete example](https://github.com/foliojs/pdfkit/blob/master/examples/webpack).
-- Use prebuilt version. Distributed as `pdfkit.standalone.js` file in the [releases](https://github.com/foliojs/pdfkit/releases) or in the package `js` folder.
+Unlike Node, the standard fonts are not automatically loaded on demand in the browser. You need to register them explicitly using `registerStdFonts` or use an embedded font.
+
+The prebuilt / standalone version pre registers all standard fonts and is distributed as `pdfkit/standalone` 
 
 In addition to PDFKit, you'll need to collect its output. Browsers provide a
 [Blob](https://developer.mozilla.org/en-US/docs/Web/API/Blob) object for storing
 binary data and creating URLs that can be displayed in an iframe, downloaded or
 uploaded.
 
-### Experimental output helpers
+### Output helpers
 
-PDFKit provides experimental `toBlob` and `toBytes` helpers from
-`pdfkit/output`. These functions may change before they are stabilized. Call the
+PDFKit provides `toBlob` and `toBytes` helpers exported from `pdfkit/output`. Call the
 selected helper before ending the document so it receives the complete output.
 
 Use `toBlob` when displaying, downloading or uploading the PDF in a browser:
@@ -224,7 +220,7 @@ doc.end();
 const bytes = await output;
 ```
 
-The stable, dependency-free alternative is to collect the document's
+The  dependency-free alternative is to collect the document's
 `Uint8Array` chunks using its events and construct the Blob directly:
 
 ```javascript
@@ -241,9 +237,7 @@ doc.on('end', () => {
 doc.end();
 ```
 
-You can see an interactive in-browser demo of PDFKit [here](http://pdfkit.org/demo/browser.html).
-
-The browser build has no access to the file system. You can register a
+The browser has no access to the file system. You can register a
 `Uint8Array` under a path before passing that exact path to `registerFont`,
 `image` or `file`:
 
@@ -267,12 +261,13 @@ registerFile('fonts/Roboto-Regular.ttf', undefined);
 ```
 
 Registration is global to the loaded PDFKit module. Registering the same path
-again replaces its data. In Node, registered data takes precedence over a file at
-the same path; unregistering it restores normal file system lookup. Both APIs
-are available as named exports from the CommonJS entry point:
+again replaces its data. 
+
+> In Node, registered data takes precedence over a file at the same path; 
+> unregistering it restores normal file system lookup. 
 
 ```javascript
-const { PDFDocument, registerFile } = require('pdfkit');
+import { PDFDocument, registerFile } from 'pdfkit';
 
 registerFile('files/example.txt', new Uint8Array([1, 2, 3]), {
   birthtime: new Date('2020-01-02T03:04:05Z'),
