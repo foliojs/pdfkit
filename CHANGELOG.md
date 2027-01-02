@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix spot colors with non-ASCII names, such as `Золото` or `白`, writing invalid PDF objects
+
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01
