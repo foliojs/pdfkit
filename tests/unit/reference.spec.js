@@ -49,6 +49,26 @@ describe('PDFReference', () => {
     expect(docData.filter((chunk) => chunk === '1 0 obj')).toHaveLength(1);
   });
 
+  test('a failed object-stream conversion can be retried', () => {
+    const doc = new PDFDocument({
+      pdfVersion: '1.5',
+      objectStreams: true,
+      compress: false,
+    });
+    const docData = logData(doc);
+    const data = { Count: NaN };
+    const ref = doc.ref(data);
+
+    expect(() => ref.end()).toThrow(/unsupported number: NaN/);
+    data.Count = 0;
+    doc.end();
+    ref.end();
+
+    const pdf = docData.join('');
+    expect(pdf).toContain('/Count 0');
+    expect(pdf).toContain('%%EOF');
+  });
+
   test('written data of reference with uncompressed data', () => {
     const docData = logData(document);
     const chunk = Buffer.from('test');

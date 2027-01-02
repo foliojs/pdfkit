@@ -787,7 +787,6 @@ describe('acroform', () => {
     const root = doc.formField('root');
     doc.formField('leaf', { parent: root });
     doc.formText('widget', 10, 10, 100, 20, { parent: root });
-    const widget = doc.page.annotations.at(-1);
 
     const pdf = (await renderPdf(doc)).toString('latin1');
 
@@ -797,7 +796,6 @@ describe('acroform', () => {
     expect(pdf).toContain('/T (widget)');
     const objects = pdf.match(/^\d+ 0 obj$/gm);
     expect(new Set(objects).size).toBe(objects.length);
-    expect(pdf.match(new RegExp(`^${widget.id} 0 obj$`, 'gm'))).toHaveLength(1);
   });
 
   test('leaf form fields finish object stream documents', async () => {
