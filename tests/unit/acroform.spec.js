@@ -1,7 +1,7 @@
 import zlib from 'zlib';
 import PDFDocument from '../../lib/document';
 import PDFSecurity from '../../lib/security';
-import { logData, joinTokens } from './helpers';
+import { logData, joinTokens, renderPdf } from './helpers';
 import PDFFontFactory from '../../lib/font_factory';
 
 // Returns the body (as a single binary string, stream bytes included) of the
@@ -767,6 +767,50 @@ describe('acroform', () => {
         }
       }
     }
+  });
+
+  test('leaf form fields finish the document', async () => {
+    doc.initForm();
+    doc.formField('status', { value: 'draft', readOnly: true });
+
+    const pdf = (await renderPdf(doc)).toString('latin1');
+
+    expect(pdf.endsWith('%%EOF\n')).toBe(true);
+    expect(pdf).toContain('/T (status)');
+    expect(pdf).toContain('/V (draft)');
+    expect(pdf).toContain('/Ff 1');
+    expect(pdf).toMatch(/^xref$/m);
+  });
+
+  test('leaf form fields under a parent end and widgets are written once', async () => {
+    doc.initForm();
+    const root = doc.formField('root');
+    doc.formField('leaf', { parent: root });
+    doc.formText('widget', 10, 10, 100, 20, { parent: root });
+
+    const pdf = (await renderPdf(doc)).toString('latin1');
+
+    expect(pdf.endsWith('%%EOF\n')).toBe(true);
+    expect(pdf).toContain('/T (root)');
+    expect(pdf).toContain('/T (leaf)');
+    expect(pdf).toContain('/T (widget)');
+    const objects = pdf.match(/^\d+ 0 obj$/gm);
+    expect(new Set(objects).size).toBe(objects.length);
+  });
+
+  test('leaf form fields finish object stream documents', async () => {
+    const doc = new PDFDocument({
+      pdfVersion: '1.5',
+      objectStreams: true,
+    });
+    doc.initForm();
+    doc.formField('status');
+    doc.formText('widget', 10, 10, 100, 20);
+
+    const pdf = (await renderPdf(doc)).toString('latin1');
+
+    expect(pdf).toMatch(/\/Type \/XRef/);
+    expect(pdf.endsWith('%%EOF\n')).toBe(true);
   });
 
   test('without embedFonts the form reuses the content-stream font', () => {

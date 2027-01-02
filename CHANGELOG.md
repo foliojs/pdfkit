@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix `doc.end()` never finishing when a `formField()` has no child fields or annotations
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01

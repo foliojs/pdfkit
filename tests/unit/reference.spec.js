@@ -34,6 +34,44 @@ describe('PDFReference', () => {
     expect(docData).toContainChunk(['1 0 obj', '<<\n>>', 'endobj']);
   });
 
+  test('ending a reference twice writes it once', () => {
+    const docData = logData(document);
+    const ref = new PDFReference(document, 1, { Twice: true });
+
+    ref.end();
+    ref.end();
+
+    expect(docData).toContainChunk([
+      '1 0 obj',
+      '<<\n/Twice true\n>>',
+      'endobj',
+    ]);
+    expect(docData.filter((chunk) => chunk === '1 0 obj')).toHaveLength(1);
+  });
+
+  test('a failed object-stream conversion can be retried', async () => {
+    const doc = new PDFDocument({
+      pdfVersion: '1.5',
+      objectStreams: true,
+      compress: false,
+    });
+    const data = { Count: NaN };
+    const ref = doc.ref(data);
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+
+    expect(() => ref.end()).toThrow(/unsupported number: NaN/);
+    data.Count = 0;
+    const ended = new Promise((resolve) => doc.on('end', resolve));
+    doc.end();
+    ref.end();
+    await ended;
+
+    const pdf = Buffer.concat(chunks).toString('latin1');
+    expect(pdf).toContain('/Count 0');
+    expect(pdf).toContain('%%EOF');
+  });
+
   test('written data of reference with uncompressed data', () => {
     const docData = logData(document);
     const chunk = Buffer.from('test');
