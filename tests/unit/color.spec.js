@@ -44,6 +44,33 @@ describe('color', function () {
     expect(color.values).toEqual([0.1, 0.2, 0.3, 0.4]);
   });
 
+  test('spot color takes precedence over a named color', function () {
+    const doc = new PDFDocument();
+    doc.addSpotColor('Gold', 0, 20, 60, 20);
+
+    expect(doc._normalizeColor('Gold')).toBe(doc.spotColors.Gold);
+  });
+
+  test('spot color as a cell background in a structured table', function () {
+    const doc = new PDFDocument();
+    doc.addSpotColor('Brand', 0, 100, 78, 9);
+    const table = doc.table({
+      structParent: doc.struct('Table'),
+      defaultStyle: { backgroundColor: 'Brand' },
+    });
+
+    expect(() => table.row(['cell'])).not.toThrow();
+  });
+
+  test('spot colors keep unique ids after one is redefined', function () {
+    const doc = new PDFDocument();
+    doc.addSpotColor('A', 0, 100, 0, 0);
+    doc.addSpotColor('A', 0, 0, 100, 0);
+    doc.addSpotColor('B', 100, 0, 0, 0);
+
+    expect(doc.spotColors.A.id).not.toEqual(doc.spotColors.B.id);
+  });
+
   test('normalize a spot color to its alternate without changing the spot color', function () {
     const doc = new PDFDocument();
     doc.addSpotColor('PANTONE185C', 0, 100, 78, 9);

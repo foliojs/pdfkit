@@ -3,6 +3,9 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix a structured table throwing when a cell background or border color is a spot color
+- Fix a spot color named like a CSS color, such as `Gold` or `Silver`, being painted with the CSS RGB color instead of the registered spot color
+- Fix two spot colors getting the same color space name after one of them was redefined with `addSpotColor()`, so both painted with the same ink on a page
 
 ### [v0.22.0] - 2027-01-01
 
