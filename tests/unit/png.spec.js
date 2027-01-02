@@ -61,6 +61,28 @@ describe('PNGImage', () => {
     },
   );
 
+  test.each(['interlaced-rgb-8bit.png', 'interlaced-rgb-alpha-8bit.png'])(
+    'ignores the suggested palette of %s',
+    (filename) => {
+      const data = fs.readFileSync(`tests/images/${filename}`);
+      // add a PLTE chunk with two colors after IHDR, which ends at byte 33
+      const chunk = Buffer.from([
+        ...[0, 0, 0, 6],
+        ...Buffer.from('PLTE'),
+        ...[255, 0, 0, 0, 0, 255],
+        ...[0, 0, 0, 0], // the CRC is not checked
+      ]);
+      const image = new PNGImage(
+        Buffer.concat([data.subarray(0, 33), chunk, data.subarray(33)]),
+        'I1',
+      );
+
+      image.embed(new PDFDocument());
+
+      expect(image.obj.data.ColorSpace).toBe('DeviceRGB');
+    },
+  );
+
   const createImage = (fileName) => {
     const img = new PNGImage(fs.readFileSync(fileName), 'I1');
     // noop data manipulation methods
