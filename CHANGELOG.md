@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix the width returned by `boundsOfString()` for text that flows into another column
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01
