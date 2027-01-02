@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
+- Fix named destinations ignoring the current transformation. A link to text or an image drawn after `translate()`, `scale()` or `rotate()`, or to an `XYZ` destination added there, went to the wrong place on the page. Fixes #1966
 
 ### [v0.22.0] - 2027-01-01
 
