@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Fix justified lines missing the width, and justified or word-spaced right-to-left text drawn with `features`. Fixes #1447
+
 ### [v0.22.0] - 2027-01-01
 
 - [BREAKING CHANGE] Standalone browser build is now an ES module (`.mjs`) instead of UMD
