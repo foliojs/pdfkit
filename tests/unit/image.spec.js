@@ -24,6 +24,55 @@ describe('Image', function () {
     expect(document.y).toBe(originalY + imageHeight);
   });
 
+  // the image is 409 x 400, so it keeps its size in each of these rectangles
+  test.each([
+    ['fit', [409, 600], 'top', 0],
+    ['fit', [409, 600], 'center', 100],
+    ['fit', [409, 600], 'bottom', 200],
+    ['scaleDown', [500, 600], 'center', 100],
+    ['cover', [409, 200], 'center', -100],
+    ['cover', [409, 200], 'bottom', -200],
+  ])(
+    'y position is below an image with %s %j and valign %s',
+    (option, box, valign, offset) => {
+      const originalY = document.y;
+      const transform = vi.spyOn(document, 'transform');
+      document.image('./tests/images/bee.png', { [option]: box, valign });
+
+      const imageBottom = transform.mock.lastCall[5];
+      expect(imageBottom).toBe(originalY + offset + 400);
+      expect(document.y).toBe(imageBottom);
+    },
+  );
+
+  test('image above the current line does not move the y position back', () => {
+    document.text('Later line', 72, 300);
+    const originalY = document.y;
+    document.image('./tests/images/bee.png', { x: 400, y: 30, height: 50 });
+    expect(document.y).toBe(originalY + 50);
+  });
+
+  test('valign moves the y position of an image with the y option by the same distance', () => {
+    document.text('Later line', 72, 300);
+    const originalY = document.y;
+    document.image('./tests/images/bee.png', {
+      x: 100,
+      y: 30,
+      fit: [409, 600],
+      valign: 'center',
+    });
+    expect(document.y).toBe(originalY + 100 + 400);
+  });
+
+  test('valign does not move the y position of an image placed at x and y', () => {
+    const originalY = document.y;
+    document.image('./tests/images/bee.png', 100, 200, {
+      fit: [409, 600],
+      valign: 'center',
+    });
+    expect(document.y).toBe(originalY);
+  });
+
   test('parse JPEG with null byte padding in EXIF (issue #1175)', () => {
     const data = fs.readFileSync('./tests/images/issue-1175.jpeg');
     const jpeg = new JPEG(data, 'test');
