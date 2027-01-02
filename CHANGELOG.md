@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 - Fix the items of a list with `continued: true` being drawn on top of each other since v0.15.0
 
 ### [v0.22.0] - 2027-01-01
