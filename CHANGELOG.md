@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Fix `doc.quadraticCurveTo()` drawing a different curve from the quadratic one it was given (#550)
 - Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01
