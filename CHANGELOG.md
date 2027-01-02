@@ -3,6 +3,7 @@
 ### Unreleased
 
 - Fix the first structure content of a page being marked inside an artifact that is still open, instead of ending it. With a page header marked by `doc.markContent('Artifact')` and not ended, the first paragraph of every page was nested in that artifact. PDF/UA-1 does not allow that (veraPDF 7.1-2), and pdf.js set `aria-hidden` on the paragraph
+- Keep the document as `this` in browser event listeners registered with `on()` or `once()`
 
 ### [v0.22.0] - 2027-01-01
 
